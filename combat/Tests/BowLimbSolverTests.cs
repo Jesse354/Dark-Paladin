@@ -2,7 +2,7 @@ using System;
 using ClankerStudios.DarkPaladin.Combat;
 
 // Standalone solver test for the constant-length bowstring (Jesse's limb-bend rule, Jan 1, 2027).
-public static class BowLimbSolverTests
+public static partial class BowLimbSolverTests
 {
     static int checks, failures;
 
@@ -96,7 +96,7 @@ public static class BowLimbSolverTests
         BowLimbGeometry g = BowLimbGeometry.CreateDefault();
         Check(Math.Abs(g.stringLength - 1.44f) < 1e-6f, "default rest string length 1.44 m");
         Check(Math.Abs(g.nockRest.x - 0.17f) < 1e-6f, "brace height 0.17 m");
-        BowPoint full = new BowPoint(0.59f, 0.145f, 0.015f); // Epsilon's FULL nock in bow_rig.py
+        BowPoint full = new BowPoint(0.59f, 0.145f, 0.015f); // Regression sample only: former anchor; runtime uses the live hand.
         Run("rigged", g, full);
 
         // Fallback: virtual tips from tip helpers at the default positions must match the rigged chain.
@@ -109,7 +109,7 @@ public static class BowLimbSolverTests
         // Straight-back draw along +X up to 0.72 m from the grip.
         Run("straight", g, new BowPoint(0.72f, 0f, 0f));
 
-        // Compare with Epsilon's published solve samples (outer bend in degrees).
+        // Regression only: compare with Epsilon's published solve samples for the former anchor (outer bend in degrees).
         float[] expected = { 0f, 0.674f, 2.248f, 4.339f, 6.767f, 9.437f, 12.300f, 15.329f, 18.514f };
         for (int i = 0; i <= 8; i++)
         {
@@ -123,6 +123,8 @@ public static class BowLimbSolverTests
         Check(Math.Abs(BowLimbSolver.Spring(0.3f, 0f, 0f, 18f, 0.35f) - 0.3f) < 1e-6f, "spring starts at release bend");
         Check(Math.Abs(BowLimbSolver.Spring(0.3f, 0f, 2f, 18f, 0.35f)) < 1e-4f, "spring settles");
         Check(Math.Abs(BowLimbSolver.Spring(0.3f, 0f, 0.5f, 18f, 1f)) < 0.3f && BowLimbSolver.Spring(0.3f, 0f, 0.5f, 18f, 1f) > 0f, "critical spring decays without crossing");
+
+        FrameTests();
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " checks, " + failures + " failures");
         return failures == 0 ? 0 : 1;

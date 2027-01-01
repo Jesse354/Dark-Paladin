@@ -80,13 +80,17 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Header("Release")]
         [Tooltip("Kept for compatibility. The release now ends when the limb spring settles or after releaseSettleSeconds.")]
         [Min(0.01f)] public float releaseDuration = 0.12f;
-        [Tooltip("Limb spring frequency in Hz.")]
-        [Min(0.1f)] public float springFrequencyHz = 18f;
-        [Tooltip("Limb spring damping ratio. Below 1 gives a little vibration.")]
-        [Min(0f)] public float springDampingRatio = 0.35f;
+        [Tooltip("Rebound spring frequency in Hz, fitted to Epsilon's 60 fps release keys.")]
+        [Min(0.1f)] public float springFrequencyHz = BowLimbSolver.DefaultSpringFrequencyHz;
+        [Tooltip("Rebound spring damping ratio. Below 1 gives a little vibration.")]
+        [Min(0f)] public float springDampingRatio = BowLimbSolver.DefaultSpringDampingRatio;
+        [Tooltip("Rebound angular speed when the string reaches brace, per radian of bend at release (1/s).")]
+        [Min(0f)] public float reboundSpeedRatio = BowLimbSolver.DefaultReboundSpeedRatio;
+        [Tooltip("Play Epsilon's rebound keys by linear interpolation instead of using the spring.")]
+        public bool useReleaseTable;
         [Tooltip("Longest release spring time in seconds before the limbs are set to brace.")]
-        [Min(0.05f)] public float releaseSettleSeconds = 0.45f;
-        [Tooltip("Bend in degrees below which the release counts as settled once it is also slow.")]
+        [Min(0.05f)] public float releaseSettleSeconds = BowLimbSolver.ReleaseEndFrames / BowLimbSolver.ReleaseFps;
+        [Tooltip("Kept for compatibility. The release now ends at the end of the rebound or after releaseSettleSeconds.")]
         [Min(0f)] public float releaseSettleDegrees = 0.15f;
 
         [Header("Arrow visual")]
@@ -106,13 +110,14 @@ namespace ClankerStudios.DarkPaladin.Combat
         BowController _subscribed;
         StringState _state;
         Vector3 _offsetLocal;      // current nock offset from rest, in bow-root space
-        Vector3 _releaseLocal;     // nock offset at the moment of release, in bow-root space
         float _releaseTime;
         bool _initialized;
         int _arrowVisible = -1;
 
         bool _hasLimbs;
         BowLimbGeometry _geometry;
+        BowFrame _frame;
+        BowPoint _releaseNock;
         float _flex;               // current outer-segment bend, radians
         float _releaseFlex;
         float _gap;
@@ -124,6 +129,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         Vector3 _nockRestLocal;
         bool _tipHelpersAreBones;
 
+        /// <summary>Frame captured at brace, in bow-root space.</summary>
+        public BowFrame Frame => _frame;
         public Transform Nock => _nock;
         public bool UsesNockBone => _nock != null;
         /// <summary>True when all four limb bones were found and are driven.</summary>
@@ -187,37 +194,47 @@ namespace ClankerStudios.DarkPaladin.Combat
         void CaptureRest()
         {
             Vector3 grip = bowGrip != null ? ToLocal(bowGrip.position) : Vector3.zero;
-            // Same rest as before: the optional stringRest transform, otherwise the configured (+0.17, 0, 0).
-            Vector3 rest = stringRest != null ? ToLocal(stringRest.position) : defaultStringRestLocal;
+            // Imported axis conversion can rotate the child bones relative to the bow root, so read the
+            // actual nock bone at brace. An explicit stringRest transform still overrides it.
+            Vector3 rest = stringRest != null ? ToLocal(stringRest.position)
+                : (_nock != null ? ToLocal(_nock.position) : defaultStringRestLocal);
             _nockRestLocal = rest;
 
-            float w = Mathf.Clamp01(innerLimbWeight);
+            BowLimbGeometry root = new BowLimbGeometry();
+            root.grip = P(grip);
+            root.nockRest = P(rest);
+            root.innerWeight = Mathf.Clamp01(innerLimbWeight);
             if (_hasLimbs)
             {
                 _top01Rest = topLimb01.localRotation;
                 _top02Rest = topLimb02.localRotation;
                 _bottom01Rest = bottomLimb01.localRotation;
                 _bottom02Rest = bottomLimb02.localRotation;
-                _geometry = new BowLimbGeometry();
-                _geometry.grip = P(grip);
-                _geometry.nockRest = P(rest);
-                _geometry.topBase = P(ToLocal(topLimb01.position));
-                _geometry.topMid = P(ToLocal(topLimb02.position));
-                _geometry.topTip = P(ToLocal(topTip.position));
-                _geometry.bottomBase = P(ToLocal(bottomLimb01.position));
-                _geometry.bottomMid = P(ToLocal(bottomLimb02.position));
-                _geometry.bottomTip = P(ToLocal(bottomTip.position));
-                _geometry.innerWeight = w;
-                _geometry.RecalculateStringLength();
+                root.topBase = P(ToLocal(topLimb01.position));
+                root.topMid = P(ToLocal(topLimb02.position));
+                root.topTip = P(ToLocal(topTip.position));
+                root.bottomBase = P(ToLocal(bottomLimb01.position));
+                root.bottomMid = P(ToLocal(bottomLimb02.position));
+                root.bottomTip = P(ToLocal(bottomTip.position));
             }
             else
             {
-                Vector3 tt = topTip != null ? ToLocal(topTip.position) : defaultTopTipLocal;
-                Vector3 bt = bottomTip != null ? ToLocal(bottomTip.position) : defaultBottomTipLocal;
-                _geometry = BowLimbGeometry.CreateVirtual(P(grip), P(rest), P(tt), P(bt), w);
+                root.topTip = P(topTip != null ? ToLocal(topTip.position) : defaultTopTipLocal);
+                root.bottomTip = P(bottomTip != null ? ToLocal(bottomTip.position) : defaultBottomTipLocal);
             }
-            _topTipRestLocal = V(_geometry.topTip);
-            _bottomTipRestLocal = V(_geometry.bottomTip);
+
+            bool hasRest = stringRest != null || _nock != null;
+            bool complete = bowGrip != null && hasRest && topTip != null && bottomTip != null;
+            bool any = bowGrip != null || hasRest || topTip != null || bottomTip != null
+                || topLimb01 != null || topLimb02 != null || bottomLimb01 != null || bottomLimb02 != null;
+            // A placeholder without any bow bones derives its frame from the default geometry.
+            bool missing = any && !complete;
+            _frame = BowFrame.Capture(root, _hasLimbs, missing, out _geometry);
+            if (!_frame.isDerived)
+                Debug.LogWarning("BowStringRig: " + _frame.warning + ". Falling back to the bow root's axes.", this);
+
+            _topTipRestLocal = V(_frame.FromLocal(_geometry.topTip));
+            _bottomTipRestLocal = V(_frame.FromLocal(_geometry.bottomTip));
             if (_nock != null) _nock.position = _root.TransformPoint(rest);
         }
 
@@ -322,7 +339,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             // Covers a draw and release that happen before this rig's LateUpdate.
             if (_state != StringState.Drawing && bowController != null && bowController.DrawFraction > 0f)
             {
-                BowSolveResult r = BowLimbSolver.SolveDraw(_geometry, P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset())),
+                BowSolveResult r = BowLimbSolver.SolveDraw(_geometry, _frame.ToLocal(P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset()))),
                     maxDrawLength, maxDrawFromGrip, MaxFlexRadians);
                 Store(r);
             }
@@ -332,8 +349,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                 ResetToRest();
                 return;
             }
-            _releaseLocal = _offsetLocal;
-            if (_releaseLocal.x <= 1e-4f) _releaseLocal = new Vector3(1f, 0f, 0f);
+            _releaseNock = _frame.ToLocal(P(_nockRestLocal + _offsetLocal));
             _releaseFlex = _flex;
             _releaseTime = 0f;
             _state = StringState.Releasing;
@@ -348,7 +364,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (phase == BowPhase.Draw)
             {
                 _state = StringState.Drawing;
-                BowPoint hand = P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset()));
+                BowPoint hand = _frame.ToLocal(P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset())));
                 BowSolveResult r = BowLimbSolver.SolveDraw(_geometry, hand, maxDrawLength, maxDrawFromGrip, MaxFlexRadians);
                 Store(r);
                 Apply();
@@ -363,18 +379,17 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_state == StringState.Releasing)
             {
                 _releaseTime += Time.deltaTime;
-                float x = BowLimbSolver.Spring(_releaseFlex, 0f, _releaseTime, springFrequencyHz, springDampingRatio);
-                // The taut string stops the limbs at brace: rebounds only go toward the archer (Epsilon's wobble).
-                float flex = Mathf.Abs(x);
-                float settle = releaseSettleDegrees * Mathf.Deg2Rad;
-                bool done = _releaseTime >= releaseSettleSeconds
-                    || (_releaseTime > 0.5f / Mathf.Max(0.1f, springFrequencyHz) && _releaseFlex * Mathf.Exp(-springDampingRatio * 2f * Mathf.PI * springFrequencyHz * _releaseTime) < settle);
-                if (done)
+                BowSolveResult r;
+                if (_releaseTime >= releaseSettleSeconds || _releaseTime >= BowLimbSolver.ReleaseEndFrames / BowLimbSolver.ReleaseFps)
                 {
                     _state = StringState.Rest;
-                    flex = 0f;
+                    r = BowLimbSolver.SolveRelease(_geometry, 0f, _geometry.DrawDirection, 1.5f);
                 }
-                BowSolveResult r = BowLimbSolver.SolveRelease(_geometry, flex, P(_releaseLocal), 1.5f);
+                else
+                {
+                    r = BowLimbSolver.SolveReleaseAtTime(_geometry, _releaseNock, _releaseFlex, _releaseTime, MaxFlexRadians,
+                        springFrequencyHz, springDampingRatio, reboundSpeedRatio, useReleaseTable);
+                }
                 Store(r);
                 _gap = 0f;
                 _clamped = false;
@@ -392,6 +407,7 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         void Store(BowSolveResult r)
         {
+            r = _frame.FromLocal(r);
             _flex = r.flex;
             _offsetLocal = V(r.nock) - _nockRestLocal;
             _gap = r.gap;
@@ -429,8 +445,9 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_state == StringState.Rest && _flex == 0f && _solved.stringLength == 0f)
             {
                 BowSolveResult rest = BowLimbSolver.SolveRelease(_geometry, 0f, new BowPoint(1f, 0f, 0f), 1.5f);
-                _solved = rest;
-                _stringLength = rest.stringLength;
+                Store(rest);
+                _gap = 0f;
+                _clamped = false;
             }
 
             Vector3 nockLocal = _nockRestLocal + _offsetLocal;
@@ -464,8 +481,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         }
 
         /// <summary>
-        /// Rotates the limb bones about the bow root's local Y axis (perpendicular to the bow plane),
-        /// independent of each bone's own local axes. Limb_01 turns by innerWeight * flex; Limb_02 ends
+        /// Rotates the limb bones about the bend axis captured from the bone positions at brace,
+        /// independent of each bone's own local axes and of imported root axes. Limb_01 turns by innerWeight * flex; Limb_02 ends
         /// at flex in total, matching Epsilon's bow_rig.py.
         /// </summary>
         void ApplyLimbBones(float flex)
@@ -473,13 +490,15 @@ namespace ClankerStudios.DarkPaladin.Combat
             float deg = flex * Mathf.Rad2Deg;
             float inner = Mathf.Clamp01(innerLimbWeight);
             RestoreLimbBones();
+            // Convert the captured bend axis to world space; the bow moves with the character.
+            Vector3 bend = _root.TransformVector(V(_frame.bendAxis)).normalized;
             // Read rest world rotations before any parent bone turns, because turning Limb_01 also turns Limb_02.
             Quaternion top01 = topLimb01.rotation, top02 = topLimb02.rotation;
             Quaternion bottom01 = bottomLimb01.rotation, bottom02 = bottomLimb02.rotation;
-            Quaternion axisTop = Quaternion.AngleAxis(deg, _root.up);
-            Quaternion axisTopInner = Quaternion.AngleAxis(deg * inner, _root.up);
-            Quaternion axisBottom = Quaternion.AngleAxis(-deg, _root.up);
-            Quaternion axisBottomInner = Quaternion.AngleAxis(-deg * inner, _root.up);
+            Quaternion axisTop = Quaternion.AngleAxis(deg * _frame.topSign, bend);
+            Quaternion axisTopInner = Quaternion.AngleAxis(deg * inner * _frame.topSign, bend);
+            Quaternion axisBottom = Quaternion.AngleAxis(deg * _frame.bottomSign, bend);
+            Quaternion axisBottomInner = Quaternion.AngleAxis(deg * inner * _frame.bottomSign, bend);
 
             topLimb01.rotation = axisTopInner * top01;
             topLimb02.rotation = axisTop * top02;
@@ -496,12 +515,27 @@ namespace ClankerStudios.DarkPaladin.Combat
             bottomLimb02.localRotation = _bottom02Rest;
         }
 
+        Vector3 ArrowRestLocal()
+        {
+            if (!_frame.isDerived) return defaultArrowRestLocal;
+            // Default arrow rest is authored in the bow's own coordinates (+X to archer, +Z up the limbs).
+            BowPoint x = _frame.FromLocalVector(_geometry.DrawDirection);
+            BowPoint across = P(_topTipRestLocal - _bottomTipRestLocal);
+            BowPoint z = across - x * BowPoint.Dot(across, x);
+            float zl = (float)Math.Sqrt(BowPoint.Dot(z, z));
+            if (zl < 1e-5f) return defaultArrowRestLocal;
+            z = z * (1f / zl);
+            BowPoint y = BowPoint.Cross(z, x);
+            BowPoint a = P(defaultArrowRestLocal);
+            return V(_frame.origin + x * a.x + y * a.y + z * a.z);
+        }
+
         void UpdateArrow()
         {
             if (arrowVisual == null) return;
             Vector3 nockPosition = _root.TransformPoint(_nockRestLocal + _offsetLocal);
             arrowVisual.position = nockPosition;
-            Vector3 target = arrowRest != null ? arrowRest.position : _root.TransformPoint(defaultArrowRestLocal);
+            Vector3 target = arrowRest != null ? arrowRest.position : _root.TransformPoint(ArrowRestLocal());
             Vector3 dir = target - nockPosition;
             if (dir.sqrMagnitude > 0.000001f)
             {
@@ -515,7 +549,6 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (!_initialized) Initialize();
             _state = StringState.Rest;
             _offsetLocal = Vector3.zero;
-            _releaseLocal = Vector3.zero;
             _releaseTime = 0f;
             _flex = 0f;
             _releaseFlex = 0f;
