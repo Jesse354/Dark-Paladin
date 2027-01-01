@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ClankerStudios.DarkPaladin.Combat
 {
     /// <summary>
-    /// Holds up to 4 ability slots, ticks cooldowns and running abilities, checks resource and combat state.
+    /// Holds up to 4 ability slots, ticks cooldowns and running abilities, and checks combat state.
     /// Ships with no abilities assigned. Event-driven notifications for UI.
     /// </summary>
     [DisallowMultipleComponent]
@@ -19,8 +19,6 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Component implementing ILockOnProvider (LockOnSystemAdapter). Optional.")]
         public MonoBehaviour lockOnProvider;
         ILockOnProvider lockOn;
-        [Tooltip("Optional component implementing IAbilityResource. Empty = abilities cost nothing.")]
-        public MonoBehaviour resourceProvider;
         public Animator animator;
 
         /// <summary>(slot, ability) when activated.</summary>
@@ -31,7 +29,6 @@ namespace ClankerStudios.DarkPaladin.Combat
         readonly AbilityInstance[] _instances = new AbilityInstance[SlotCount];
         readonly float[] _cooldowns = new float[SlotCount];
         readonly bool[] _wasCooling = new bool[SlotCount];
-        IAbilityResource _resource;
         float _actionLock;
 
         public GameObject Owner => gameObject;
@@ -46,7 +43,6 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (loadout == null) loadout = GetComponent<WeaponLoadout>();
             lockOn = lockOnProvider as ILockOnProvider;
             if (lockOn == null) lockOn = GetComponent<ILockOnProvider>();
-            _resource = resourceProvider as IAbilityResource;
             for (int i = 0; i < SlotCount; i++) RebuildSlot(i);
         }
 
@@ -76,10 +72,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_cooldowns[slot] > 0f) return false;
             if (combat != null && combat.State == CombatState.Disabled) return false;
             if (def.requiresIdle && CurrentState != CombatState.Idle) return false;
-            if (_resource != null && !_resource.CanAfford(def.resourceCost)) return false;
             if (!inst.CanActivate()) return false;
 
-            if (_resource != null && def.resourceCost > 0f) _resource.Spend(def.resourceCost);
             inst.Activate();
             _cooldowns[slot] = def.cooldownSeconds;
             _wasCooling[slot] = def.cooldownSeconds > 0f;

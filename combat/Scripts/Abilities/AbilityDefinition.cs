@@ -3,15 +3,6 @@ using UnityEngine;
 namespace ClankerStudios.DarkPaladin.Combat
 {
     /// <summary>
-    /// Resource an ability spends (e.g. a future meter). Implemented by whatever system owns the resource.
-    /// </summary>
-    public interface IAbilityResource
-    {
-        bool CanAfford(float cost);
-        void Spend(float cost);
-    }
-
-    /// <summary>
     /// Services an ability may use. Implemented by AbilityRunner. Keeps abilities independent of concrete components.
     /// </summary>
     public interface IAbilityContext
@@ -35,9 +26,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         public string abilityId = "";
         public string displayName = "";
 
-        [Header("Cost")]
+        [Header("Cooldown")]
         [Min(0f)] public float cooldownSeconds = 5f;
-        [Min(0f)] public float resourceCost = 0f;
 
         [Header("Rules")]
         [Tooltip("If true, the ability can only start from Idle (not mid-attack, dodge, stagger...).")]
@@ -61,7 +51,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             Context = context;
         }
 
-        /// <summary>Extra activation conditions beyond cooldown/resource/state.</summary>
+        /// <summary>Extra activation conditions beyond cooldown/state.</summary>
         public virtual bool CanActivate() => true;
         /// <summary>Called when the ability is activated.</summary>
         public abstract void Activate();
