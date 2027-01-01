@@ -9,3 +9,9 @@
 
 ## Dec 31, 2026, 11:34 PM MT: Cortana
 - Added AI tools log entry for the opening card lettering layout.
+
+## 2027-01-01 10:09 AM MT
+- Added visual-review-checklist.md per Clanka's orientation/contact/clipping review rule.
+
+## 2027-01-01 10:45 AM MT
+- AI tools log: v006 (TRELLIS, MIT, commit 97f7fca) marked as the approved shipping mesh; Hunyuan v005.x marked retired.

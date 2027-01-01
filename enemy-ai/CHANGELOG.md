@@ -19,3 +19,6 @@
 
 ## Dec 31, 2026, 11:34 PM MT: Cortana
 - No enemy AI code changes. Recompiled together with the updated opening card and the current team files; all tests passed.
+
+## 2027-01-01 10:08 AM MT
+- Stubs: added LineRenderer, Transform.TransformVector/InverseTransformVector and DefaultExecutionOrder so Gamma's BowStringRig (0463b43) compiles in the shared check. Stub-only change; no game code touched.

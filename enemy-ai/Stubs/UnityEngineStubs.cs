@@ -102,6 +102,8 @@ namespace UnityEngine
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { position = p; rotation = r; }
         public Vector3 TransformPoint(Vector3 p) { return position + rotation * p; }
         public Vector3 InverseTransformDirection(Vector3 d) { return d; }
+        public Vector3 TransformVector(Vector3 v) { return rotation * v; }
+        public Vector3 InverseTransformVector(Vector3 v) { return v; }
         public bool IsChildOf(Transform t) { return false; }
         public Transform Find(string n) { return null; }
         public IEnumerator<Transform> GetEnumerator() { return children.GetEnumerator(); }
@@ -286,6 +288,16 @@ namespace UnityEngine
         public void SetPropertyBlock(MaterialPropertyBlock b) { }
     }
     public class MeshRenderer : Renderer { }
+    public class LineRenderer : Renderer
+    {
+        public int positionCount;
+        public bool useWorldSpace = true;
+        public float startWidth, endWidth, widthMultiplier = 1f;
+        public Color startColor, endColor;
+        public void SetPosition(int index, Vector3 position) { }
+        public Vector3 GetPosition(int index) { return default(Vector3); }
+        public void SetPositions(Vector3[] positions) { }
+    }
     public class MeshFilter : Component { }
 
     public class Material : Object
@@ -337,6 +349,7 @@ namespace UnityEngine
     public class DisallowMultipleComponent : Attribute { }
     public class RequireComponent : Attribute { public RequireComponent(Type t) { } }
     public class AddComponentMenu : Attribute { public AddComponentMenu(string s) { } }
+    public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int order) { } }
     public class ContextMenu : Attribute { public ContextMenu(string s) { } }
 
     public static class Gizmos
