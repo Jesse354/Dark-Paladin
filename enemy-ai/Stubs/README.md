@@ -10,3 +10,6 @@ and engine-free logic tested with mono outside Unity.
 - run-checks.sh: compiles everything together and runs all tests.
 
 Additional stubs for the opening card are in narrative/Stubs/.
+
+- EditorUnityStubs.cs: editor compile stubs reused from Gamma's combat/.verify/ (MeleeEditorStubs.cs and EditorStubs.cs), extended for the enemy arena.
+- EnemyArenaStubs.cs: additional stubs for the enemy arena.
