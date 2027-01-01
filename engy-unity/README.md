@@ -72,7 +72,7 @@ This project does **not** define `Health`, `IDamageable` or `DamageInfo`.
 
 `DodgeInvulnerabilityBridge` subscribes to `DodgeIFramesBegan` / `DodgeIFramesEnded` and calls `BeginInvulnerable()` / `EndInvulnerable()` on an `IInvulnerabilityReceiver`. That small interface is defined here so the project compiles before Michael's Health lands. End is always sent if begin was sent, including when the dodge is cancelled or the controller or bridge is disabled or destroyed.
 
-Define `DP_CORE_HEALTH` only after Health exists in `ClankerStudios.DarkPaladin.Core` with parameterless `BeginInvulnerable()` and `EndInvulnerable()`. As of this writing, Michael's draft Health lives in `DarkPaladin.Level` and `BeginInvulnerable(float seconds)` takes a duration. Do not enable the define until the signatures match, or add an adapter that implements `IInvulnerabilityReceiver`.
+`DP_CORE_HEALTH` is defined for Standalone in `ProjectSettings.asset`. Michael's `Health` (`ClankerStudios.DarkPaladin.Level`) has parameterless `BeginInvulnerable()` and `EndInvulnerable()`, and the adapter in `DodgeInvulnerabilityBridge.cs` calls them, so dash i-frames reach Health directly.
 
 ### Combat motor (Gamma)
 
