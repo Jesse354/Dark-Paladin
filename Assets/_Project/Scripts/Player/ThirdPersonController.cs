@@ -55,8 +55,8 @@ namespace ClankerStudios.DarkPaladin.Player
         [SerializeField] private float dodgeDuration = 0.25f;
         [SerializeField] private float dodgeSpeed = 16f;
         [SerializeField] private float dodgeCooldown = 0.35f;
-        [SerializeField] private float iFrameStart = 0.05f;
-        [SerializeField] private float iFrameEnd = 0.25f;
+        [SerializeField] private float iFrameStart = 0.03f;   // ~9 frames of i-frames; last 0.07 s of the dash is punishable (Gamma/Michael, Dec 31)
+        [SerializeField] private float iFrameEnd = 0.18f;
 
         private CharacterController _cc;
         private PlayerInputActions _input;
