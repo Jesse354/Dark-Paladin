@@ -55,10 +55,9 @@ namespace ClankerStudios.DarkPaladin.Core
             LockOn.AddBinding("<Mouse>/middleButton");
             LockOn.AddBinding("<Gamepad>/rightStickPress");
 
-            SwitchTarget = new InputAction("SwitchTarget", InputActionType.Value);
-            SwitchTarget.AddCompositeBinding("1DAxis")
-                .With("Negative", "<Keyboard>/z")
-                .With("Positive", "<Keyboard>/x");
+            // One button: switches to the target closest to where the camera is looking.
+            SwitchTarget = new InputAction("SwitchTarget", InputActionType.Button);
+            SwitchTarget.AddBinding("<Keyboard>/tab");
             SwitchTarget.AddBinding("<Gamepad>/rightShoulder");
 
             _all = new InputAction[] { Move, Look, Sprint, Jump, Dodge, LockOn, SwitchTarget };

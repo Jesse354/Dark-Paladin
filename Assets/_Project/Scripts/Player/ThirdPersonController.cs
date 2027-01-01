@@ -9,7 +9,7 @@ namespace ClankerStudios.DarkPaladin.Player
     /// Third-person CharacterController motor.
     /// Camera-relative movement, walk/run/sprint ramp, smooth turning, gravity,
     /// coyote time and jump buffer (jump can be disabled), slope handling,
-    /// dodge/roll stub with i-frame events, lock-on strafing, null-safe animator output.
+    /// dash dodge with i-frame events, lock-on strafing, null-safe animator output.
     /// Does not own health. Dodge i-frames are exposed for Michael's Health via
     /// <see cref="IsInvulnerable"/>, <see cref="DodgeIFramesBegan"/> and <see cref="DodgeIFramesEnded"/>.
     /// </summary>
@@ -48,10 +48,12 @@ namespace ClankerStudios.DarkPaladin.Player
         [SerializeField] private float groundProbeDistance = 0.4f;
         [SerializeField] private LayerMask groundMask = ~0;
 
-        [Header("Dodge stub")]
+        [Header("Dodge (dash)")]
+        // Jesse, Dec 31 2026: no roll. A quick, short, inhumanly fast dash in the direction of movement.
+        // Distance = speed * duration * 0.75 (speed eases 100% -> 50%): 16 * 0.25 * 0.75 = 3.0 m.
         [SerializeField] private bool dodgeEnabled = true;
-        [SerializeField] private float dodgeDuration = 0.4f;   // ~3.0 m travel: speed eases 100%->50%, so distance = speed*duration*0.75
-        [SerializeField] private float dodgeSpeed = 10f;
+        [SerializeField] private float dodgeDuration = 0.25f;
+        [SerializeField] private float dodgeSpeed = 16f;
         [SerializeField] private float dodgeCooldown = 0.35f;
         [SerializeField] private float iFrameStart = 0.05f;
         [SerializeField] private float iFrameEnd = 0.25f;
@@ -231,12 +233,8 @@ namespace ClankerStudios.DarkPaladin.Player
             bool dodgePressed = _input.Dodge.WasPressedThisFrame();
 
             if (_input.LockOn.WasPressedThisFrame() && lockOn != null) lockOn.ToggleLockOn();
-            if (lockOn != null && lockOn.IsLockedOn)
-            {
-                float sw = _input.SwitchTarget.ReadValue<float>();
-                if (_input.SwitchTarget.WasPressedThisFrame() && Mathf.Abs(sw) > 0.5f)
-                    lockOn.SwitchTarget(sw >= 0f ? 1 : -1);
-            }
+            if (lockOn != null && lockOn.IsLockedOn && _input.SwitchTarget.WasPressedThisFrame())
+                lockOn.SwitchToLookTarget();
 
             ProbeGround();
             UpdateDodge(dodgePressed, moveInput, dt);
@@ -293,11 +291,14 @@ namespace ClankerStudios.DarkPaladin.Player
             if (!dodgeEnabled || !dodgePressed || !_grounded || _onSteepSlope || _dodgeCooldownTimer > 0f) return;
             if (!CombatMotorMath.PassesDodgeGate(CanDodgeGate)) return;
 
-            Vector3 dir = CameraRelative(moveInput);
+            // Dash the same way the player is moving: lock-on-relative while locked, camera-relative otherwise.
+            bool lockedNow = lockOn != null && lockOn.IsLockedOn;
+            Vector3 dir = lockedNow ? LockOnRelative(moveInput) : CameraRelative(moveInput);
             if (dir.sqrMagnitude < 0.0001f)
             {
-                dir = lockOn != null && lockOn.IsLockedOn ? -LocomotionMath.Flatten(transform.forward) : LocomotionMath.Flatten(transform.forward);
-                if (lockOn != null && lockOn.IsLockedOn) dir = -LocomotionMath.Flatten(transform.forward);
+                // No stick input (not yet decided by Jesse): back-step while locked, forward otherwise.
+                Vector3 fwd = LocomotionMath.Flatten(transform.forward);
+                dir = lockedNow ? -fwd : fwd;
             }
             if (dir.sqrMagnitude < 0.0001f) dir = Vector3.forward;
 
@@ -346,7 +347,14 @@ namespace ClankerStudios.DarkPaladin.Player
                 Vector3 dodgeMove = _dodgeDirection * speed;
                 ApplyGravity(false, dt);
                 _cc.Move((dodgeMove + Vector3.up * _verticalVelocity) * dt);
-                FaceDirection(_dodgeDirection, turnSmoothTime, dt);
+                // While locked, keep facing the target so a side or back dash reads as a step, not a turn.
+                Vector3 face = _dodgeDirection;
+                if (locked && lockOn.CurrentTarget != null && lockOn.CurrentTarget.TargetTransform != null)
+                {
+                    Vector3 toTarget = LocomotionMath.Flatten(lockOn.CurrentTarget.AimPoint - transform.position);
+                    if (toTarget.sqrMagnitude > 0.0001f) face = toTarget.normalized;
+                }
+                FaceDirection(face, turnSmoothTime, dt);
                 return;
             }
 

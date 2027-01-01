@@ -59,6 +59,17 @@ namespace ClankerStudios.DarkPaladin.Combat
         }
 
         /// <summary>
+        /// Score for look-direction switching. Lower is better: the angle (degrees) between the camera's
+        /// forward and the direction to the target. Returns negative if out of range or out of view.
+        /// </summary>
+        public static float LookScore(Vector3 cameraPosition, Vector3 cameraForward, Vector3 targetPosition, float maxDistance, float viewHalfAngle)
+        {
+            if (!IsInView(cameraPosition, cameraForward, targetPosition, maxDistance, viewHalfAngle)) return -1f;
+            Vector3 to = targetPosition - cameraPosition;
+            return to.sqrMagnitude < 0.00000001f ? 0f : Vector3.Angle(cameraForward, to);
+        }
+
+        /// <summary>
         /// Switch target: among eligible candidates, pick the next one to the right (positive)
         /// or left (negative) of the current target in screen-horizontal angle.
         /// If none lie in that direction, wrap to the farthest in the opposite direction.

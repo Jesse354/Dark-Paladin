@@ -7,7 +7,9 @@ namespace ClankerStudios.DarkPaladin.Combat
     /// <summary>
     /// Lock-on selection. Targets register themselves (OnEnable/OnDisable); no Find calls.
     /// Selection: nearest target that is in view of the camera and within range.
-    /// Switch: next eligible target to the left or right of the current one.
+    /// Auto lock: when combat starts (an enemy calls NotifyCombatStarted), lock on if not already locked.
+    /// Switch: the other target closest to where the camera is looking (smallest angle from camera forward),
+    /// not simply the nearest one (Jesse, Dec 31 2026).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class LockOnSystem : MonoBehaviour
@@ -16,13 +18,13 @@ namespace ClankerStudios.DarkPaladin.Combat
         [SerializeField] private float breakDistance = 30f;
         [SerializeField] private float viewHalfAngle = 60f;
         [SerializeField] private int maxCandidates = 64;
+        [Tooltip("Lock on automatically when combat starts (Jesse, Dec 31 2026).")]
+        [SerializeField] private bool autoLockOnCombatStart = true;
 
         private static readonly List<ILockOnTarget> Registered = new List<ILockOnTarget>(64);
 
         private ILockOnTarget[] _candidates;
         private float[] _scores;
-        private float[] _signed;
-        private bool[] _eligible;
         private ILockOnTarget _current;
         private Transform _cameraTransform;
 
@@ -46,6 +48,30 @@ namespace ClankerStudios.DarkPaladin.Combat
             Registered.Remove(target);
         }
 
+        private static event Action<ILockOnTarget> CombatStartedStatic;
+
+        /// <summary>
+        /// Call when an enemy enters combat with the player (e.g. alert to engage). Every active
+        /// LockOnSystem that is not already locked acquires a target. Safe to call repeatedly.
+        /// <paramref name="source"/> may be null; it is used as a fallback if nothing is in view.
+        /// </summary>
+        public static void NotifyCombatStarted(ILockOnTarget source)
+        {
+            Action<ILockOnTarget> h = CombatStartedStatic;
+            if (h != null) h(source);
+        }
+
+        private void OnEnable() { CombatStartedStatic += HandleCombatStarted; }
+        private void OnDisable() { CombatStartedStatic -= HandleCombatStarted; }
+
+        private void HandleCombatStarted(ILockOnTarget source)
+        {
+            if (!autoLockOnCombatStart || IsLockedOn) return;
+            AcquireNearest();
+            if (IsLockedOn || !IsUsable(source) || source.TargetTransform == transform) return;
+            if (Vector3.Distance(transform.position, source.AimPoint) <= maxDistance) SetTarget(source);
+        }
+
         public static int RegisteredCount { get { return Registered.Count; } }
 
         private void Awake()
@@ -53,8 +79,6 @@ namespace ClankerStudios.DarkPaladin.Combat
             int cap = Mathf.Max(1, maxCandidates);
             _candidates = new ILockOnTarget[cap];
             _scores = new float[cap];
-            _signed = new float[cap];
-            _eligible = new bool[cap];
         }
 
         public void SetCamera(Transform cameraTransform)
@@ -94,8 +118,16 @@ namespace ClankerStudios.DarkPaladin.Combat
             SetTarget(best >= 0 ? _candidates[best] : null);
         }
 
-        /// <summary>Switch to the next target. direction &gt;= 0 goes right, negative goes left.</summary>
+        /// <summary>
+        /// Switch to the other target closest to where the camera is looking. Kept with an int argument
+        /// for compatibility; the direction is ignored. If nothing else qualifies, the lock stays put.
+        /// </summary>
         public void SwitchTarget(int direction)
+        {
+            SwitchToLookTarget();
+        }
+
+        public void SwitchToLookTarget()
         {
             if (!IsLockedOn)
             {
@@ -104,29 +136,21 @@ namespace ClankerStudios.DarkPaladin.Combat
             }
 
             int count = GatherCandidates();
-            int currentIndex = -1;
-            for (int i = 0; i < count; i++)
-            {
-                if (ReferenceEquals(_candidates[i], _current)) { currentIndex = i; break; }
-            }
-
             Transform cam = ResolveCamera();
             Vector3 camPos = cam != null ? cam.position : transform.position;
-            Vector3 camRight = cam != null ? cam.right : transform.right;
-            Vector3 currentAim = _current.AimPoint;
+            Vector3 camFwd = cam != null ? cam.forward : transform.forward;
+            int currentIndex = -1;
 
             for (int i = 0; i < count; i++)
             {
+                if (ReferenceEquals(_candidates[i], _current)) currentIndex = i;
                 Vector3 aim = _candidates[i].AimPoint;
-                float dist = Vector3.Distance(transform.position, aim);
-                _eligible[i] = dist <= maxDistance;
-                Vector3 delta = aim - currentAim;
-                _signed[i] = Vector3.Dot(delta, camRight);
-                // Use camera-space horizontal offset; fall back to world if degenerate.
-                if (camPos == aim) _signed[i] = 0f;
+                // Range is measured from the player, view from the camera.
+                bool inRange = Vector3.Distance(transform.position, aim) <= maxDistance;
+                _scores[i] = inRange ? LockOnMath.LookScore(camPos, camFwd, aim, float.MaxValue, viewHalfAngle) : -1f;
             }
 
-            int next = LockOnMath.SelectSwitch(_signed, _eligible, count, currentIndex, direction);
+            int next = LockOnMath.SelectBest(_scores, count, currentIndex);
             if (next >= 0) SetTarget(_candidates[next]);
         }
 

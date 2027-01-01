@@ -21,6 +21,8 @@ public static class LogicTests
         TestLocomotionScale();
         TestFaceDirection();
         TestCombatMotionAccumulation();
+        TestLookSwitch();
+        TestDashDistance();
 
         Console.WriteLine("Passed: " + _passed + "  Failed: " + _failed);
         return _failed == 0 ? 0 : 1;
@@ -175,5 +177,31 @@ public static class LogicTests
         Check(Near(sum.x, 1f) && Near(sum.z, 2f), "combat deltas accumulate");
         Vector3 ignored = CombatMotorMath.Accumulate(sum, new Vector3(float.NaN, 0f, 0f));
         Check(Near(ignored.x, 1f) && Near(ignored.z, 2f), "non-finite combat delta is ignored");
+    }
+
+    private static void TestLookSwitch()
+    {
+        Vector3 cam = Vector3.zero, fwd = Vector3.forward;
+        // Near target off to the side vs. far target dead ahead: look switch prefers the one ahead.
+        float near = LockOnMath.LookScore(cam, fwd, new Vector3(4f, 0f, 4f), 25f, 60f);
+        float far = LockOnMath.LookScore(cam, fwd, new Vector3(0.5f, 0f, 20f), 25f, 60f);
+        float behind = LockOnMath.LookScore(cam, fwd, new Vector3(0f, 0f, -5f), 25f, 60f);
+        float tooFar = LockOnMath.LookScore(cam, fwd, new Vector3(0f, 0f, 30f), 25f, 60f);
+        Check(far >= 0f && near >= 0f && far < near, "look switch prefers target nearest camera center over nearest distance");
+        Check(behind < 0f, "look switch ignores target behind camera");
+        Check(tooFar < 0f, "look switch ignores target out of range");
+        float[] scores = { 0f, near, far };
+        Check(LockOnMath.SelectBest(scores, 3, 0) == 2, "look switch skips current target");
+        float[] only = { 0f, -1f };
+        Check(LockOnMath.SelectBest(only, 2, 0) == -1, "look switch keeps lock when no other target qualifies");
+    }
+
+    private static void TestDashDistance()
+    {
+        // Mirrors ThirdPersonController: speed eases linearly from 100% to 50% over the dash.
+        float speed = 16f, duration = 0.25f, dist = 0f;
+        int steps = 240; float dt = duration / steps;
+        for (int i = 0; i < steps; i++) { float k = (i + 0.5f) / steps; dist += speed * (1f - 0.5f * k) * dt; }
+        Check(Math.Abs(dist - 3.0f) < 0.01f, "dash covers about 3.0 m (" + dist.ToString("F3") + ")");
     }
 }
