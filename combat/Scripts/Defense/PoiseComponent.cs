@@ -45,6 +45,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         /// <summary>Set by the attack state while a hyper-armour attack is running.</summary>
         public bool HyperArmor { get; set; }
 
+        /// <summary>Remaining stagger or guard-break time in 60 fps frames, for debugging.</summary>
+        public float RemainingStateFrames => (IsStaggered || IsGuardBroken) ? Mathf.Max(0f, CombatTime.SecondsToFrames(_stateTimer)) : 0f;
+
         float _sinceHit;
         float _stateTimer;     // remaining stagger / guard-broken time
         float _immunityTimer;

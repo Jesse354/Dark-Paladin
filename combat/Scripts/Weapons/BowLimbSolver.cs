@@ -15,6 +15,11 @@ namespace ClankerStudios.DarkPaladin.Combat
             float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
             return (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
         }
+        public static float Dot(BowPoint a, BowPoint b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        public static BowPoint Cross(BowPoint a, BowPoint b)
+        {
+            return new BowPoint(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+        }
         public override string ToString() { return "(" + x + ", " + y + ", " + z + ")"; }
     }
 
@@ -33,6 +38,13 @@ namespace ClankerStudios.DarkPaladin.Combat
         public float innerWeight;
         /// <summary>Rest string length: |topTip - nockRest| + |nockRest - bottomTip|.</summary>
         public float stringLength;
+        /// <summary>Direction from the grip through the resting nock. Zero means solver +X.</summary>
+        public BowPoint drawAxis;
+
+        public BowPoint DrawDirection
+        {
+            get { return BowPoint.Dot(drawAxis, drawAxis) > 0.5f ? drawAxis : new BowPoint(1f, 0f, 0f); }
+        }
 
         public static BowLimbGeometry CreateDefault()
         {
@@ -55,6 +67,58 @@ namespace ClankerStudios.DarkPaladin.Combat
         /// the base and middle joints keep Epsilon's proportions along the limb.
         /// </summary>
         public static BowLimbGeometry CreateVirtual(BowPoint grip, BowPoint nockRest, BowPoint topTip, BowPoint bottomTip, float innerWeight)
+        {
+            // The derived solver frame is aligned with TipTop - Grip, which is tilted by about 13 degrees on the
+            // proxy bow. Build the virtual joints along the line between the tips, perpendicular to Grip -> Nock
+            // (Epsilon's definition), expressed in the solver frame.
+            BowPoint x = new BowPoint(1f, 0f, 0f), z = new BowPoint(0f, 0f, 1f), y = new BowPoint(0f, 1f, 0f);
+            BowPoint d = nockRest - grip;
+            float dl = (float)Math.Sqrt(BowPoint.Dot(d, d));
+            BowPoint across = topTip - bottomTip;
+            if (dl > 1e-5f)
+            {
+                BowPoint dx = d * (1f / dl);
+                BowPoint dz = across - dx * BowPoint.Dot(across, dx);
+                float zl = (float)Math.Sqrt(BowPoint.Dot(dz, dz));
+                if (zl > 1e-5f)
+                {
+                    x = dx;
+                    z = dz * (1f / zl);
+                    y = BowPoint.Cross(z, x);
+                }
+            }
+
+            BowLimbGeometry local = CreateVirtualCanonical(new BowPoint(0f, 0f, 0f), Project(nockRest - grip, x, y, z),
+                Project(topTip - grip, x, y, z), Project(bottomTip - grip, x, y, z), innerWeight);
+            BowLimbGeometry g = local;
+            g.grip = grip;
+            g.nockRest = nockRest;
+            g.topTip = topTip;
+            g.bottomTip = bottomTip;
+            g.topBase = Unproject(local.topBase, grip, x, y, z);
+            g.topMid = Unproject(local.topMid, grip, x, y, z);
+            g.bottomBase = Unproject(local.bottomBase, grip, x, y, z);
+            g.bottomMid = Unproject(local.bottomMid, grip, x, y, z);
+            g.RecalculateStringLength();
+            return g;
+        }
+
+        static BowPoint Project(BowPoint v, BowPoint x, BowPoint y, BowPoint z)
+        {
+            return new BowPoint(BowPoint.Dot(v, x), BowPoint.Dot(v, y), BowPoint.Dot(v, z));
+        }
+
+        static BowPoint Unproject(BowPoint v, BowPoint o, BowPoint x, BowPoint y, BowPoint z)
+        {
+            return o + x * v.x + y * v.y + z * v.z;
+        }
+
+        public static BowLimbGeometry CreateVirtualRoot(BowPoint grip, BowPoint nockRest, BowPoint topTip, BowPoint bottomTip, float innerWeight)
+        {
+            return CreateVirtualCanonical(grip, nockRest, topTip, bottomTip, innerWeight);
+        }
+
+        static BowLimbGeometry CreateVirtualCanonical(BowPoint grip, BowPoint nockRest, BowPoint topTip, BowPoint bottomTip, float innerWeight)
         {
             BowLimbGeometry g = CreateDefault();
             g.grip = grip;
@@ -119,6 +183,13 @@ namespace ClankerStudios.DarkPaladin.Combat
         public const float DefaultInnerWeight = 0.55f;
         public const int MaxIterations = 16;
         public const float LengthTolerance = 0.0001f;
+        public const float DefaultOutOfPlaneWarning = 0.03f;
+
+        /// <summary>Signed distance of a solver-frame point from the bow plane through the grip.</summary>
+        public static float OutOfPlane(in BowLimbGeometry g, BowPoint nock)
+        {
+            return nock.y - g.grip.y;
+        }
 
         /// <summary>Rest limb curve of the proxy bow: x(z) = 0.17 * ((|z| - 0.08) / 0.64) ^ 1.65.</summary>
         public static float LimbCurveX(float z)
@@ -226,9 +297,11 @@ namespace ClankerStudios.DarkPaladin.Combat
             float len = (float)Math.Sqrt(off.x * off.x + off.y * off.y + off.z * off.z);
             float t = 1f;
             if (len > maxFromRest && len > 0f) t = Math.Max(0f, maxFromRest) / len;
-            float limitX = g.grip.x + maxFromGrip;
-            if (off.x > 0f && rest.x + off.x * t > limitX)
-                t = Math.Max(0f, (limitX - rest.x) / off.x);
+            BowPoint axis = g.DrawDirection;
+            float restX = BowPoint.Dot(rest - g.grip, axis);
+            float offX = BowPoint.Dot(off, axis);
+            if (offX > 0f && restX + offX * t > maxFromGrip)
+                t = Math.Max(0f, (maxFromGrip - restX) / offX);
             if (t < 1f) clamped = true;
             return rest + off * t;
         }
@@ -287,6 +360,79 @@ namespace ClankerStudios.DarkPaladin.Combat
             r.nock = nock;
             r.topMid = tm; r.topTip = tt; r.bottomMid = bm; r.bottomTip = bt;
             r.stringLength = BowPoint.Distance(tt, nock) + BowPoint.Distance(nock, bt);
+        }
+
+        public const float ReleaseFps = 60f;
+        public const float ReleaseReturnFrames = 2f;
+        public const float ReleaseEndFrames = 14f;
+        public const float DefaultSpringFrequencyHz = 10.6f;
+        public const float DefaultSpringDampingRatio = 0.26f;
+        // Provisional: fitted rebound for the generic in-plane full-draw sample (0.73, 0, 0), 24.5934 deg.
+        // Only the rebound amplitude depends on it, not the nock position.
+        public const float DefaultReboundSpeedRatio = 381f / 24.5934f;
+
+        /// <summary>
+        /// Release following Epsilon's timing at 60 fps (art commit 2d31ec0).
+        /// Frames 0..2: the nock moves linearly from its release position back to brace; limbs follow the live nock.
+        /// Frames 2..14: one-sided rebound toward the archer, with the nock straight behind brace.
+        /// </summary>
+        public static BowSolveResult SolveReleaseAtTime(in BowLimbGeometry g, BowPoint releasedNock, float releasedFlex,
+            float time, float maxFlex, float frequencyHz, float dampingRatio, float reboundSpeedRatio, bool useTable)
+        {
+            float frame = Math.Max(0f, time) * ReleaseFps;
+            if (frame < ReleaseReturnFrames)
+            {
+                float u = frame / ReleaseReturnFrames;
+                BowPoint n = releasedNock + (g.nockRest - releasedNock) * u;
+                float flex;
+                SolveFlex(g, n, maxFlex, out flex);
+                BowSolveResult r = new BowSolveResult();
+                Fill(g, ref r, flex, n);
+                return r;
+            }
+
+            float rebound = ReboundAngle(releasedFlex, time, frequencyHz, dampingRatio, reboundSpeedRatio, useTable);
+            return SolveRelease(g, rebound, g.DrawDirection, 1.5f);
+        }
+
+        public static float ReboundAngle(float releasedFlex, float time, float frequencyHz, float dampingRatio,
+            float reboundSpeedRatio, bool useTable)
+        {
+            float frame = time * ReleaseFps;
+            if (frame <= ReleaseReturnFrames || frame >= ReleaseEndFrames) return 0f;
+            if (useTable)
+            {
+                int i = (int)Math.Floor(frame);
+                float a = TableDegrees(i), b = TableDegrees(i + 1);
+                float deg = a + (b - a) * (frame - i);
+                // The keys are amplitudes for a reference release. Smaller releases rebound proportionally less.
+                // This is only an amplitude ratio; the nock itself always comes from the live hand.
+                float scale = releasedFlex / TableReferenceFlex;
+                return deg * (float)Math.PI / 180f * scale;
+            }
+            float t = (frame - ReleaseReturnFrames) / ReleaseFps;
+            float value = Math.Abs(Spring(0f, releasedFlex * reboundSpeedRatio, t, frequencyHz, dampingRatio));
+            // Smoothly reach exact brace at frame 14.
+            if (frame > 13f) value *= ReleaseEndFrames - frame;
+            return value;
+        }
+
+        const float TableReferenceFlex = 24.5934f * (float)Math.PI / 180f;
+
+        /// <summary>Epsilon's rebound keys, tip bend in degrees, for the existing full-draw release.</summary>
+        static float TableDegrees(int frame)
+        {
+            switch (frame)
+            {
+                case 3: return 4f;
+                case 4: return 2.5f;
+                case 6: return 2f;
+                case 7: return 1.1f;
+                case 9: return 0.9f;
+                case 10: return 0.4f;
+                case 12: return 0.2f;
+                default: return 0f;
+            }
         }
 
         /// <summary>
