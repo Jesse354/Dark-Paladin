@@ -6,7 +6,7 @@ Branch: `engy/integrate-unity-project` (all team code in one Unity project).
 ## Setup
 
 1. Install Git and Git LFS (Git Large File Storage, which downloads the big art files). In a terminal run `git lfs install` once.
-2. Clone the repository: `git clone <repository URL>`, then `cd` into it. In the repo run `git checkout engy/integrate-unity-project`.
+2. Clone the repository: `git clone https://github.com/Jesse354/Dark-Paladin`, then `cd` into it. In the repo run `git checkout engy/integrate-unity-project`.
 3. Open **Unity Hub**, click **Add > Add project from disk**, and pick the `engy-unity` folder. Use Unity **6000.2.10f1**.
 4. Wait for the import to finish (the progress bar at the bottom right). The first import can take several minutes.
 
