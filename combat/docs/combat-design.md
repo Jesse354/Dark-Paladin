@@ -116,6 +116,15 @@ There is no resource meter for basic combat. Repeated actions are limited by com
 - Enemies can block (proposal: shield cultist, maybe bosses). A blocking hurtbox reports `IsBlocking` and a frontal block arc (default 120°).
 - A blocked hit deals **0 damage** (or chip damage 10%, tunable), and the attacker bounces: **+10 f recovery**.
 - An attack with `breaksGuard` ignores the block, deals 50% damage, and puts the blocker into **guard broken for 90 f**, during which it takes +25% damage.
+- The hit that breaks the guard deals only half damage. It does not receive the +25% bonus. For example, the axe heavy (40) deals **20** to a guarding target.
+
+Damage order in `Hurtbox` (Health does not apply any multipliers):
+1. Apply the weapon's weakness damage multiplier once to the base damage (1 if there is no weakness profile).
+2. If this hit breaks a raised guard, multiply by 0.5 and start the 90-frame guard-broken window.
+3. Otherwise, if the target is already guard broken, multiply by 1.25 (or the target's configured `guardBrokenDamageMultiplier`).
+4. Send the final damage to Michael's Health.
+
+A normal blocked hit deals only the weakness-adjusted damage multiplied by the chip damage fraction. If the target is not guarding and not guard broken, only the weakness multiplier applies. Poise damage uses its own weakness multiplier once.
 - Only axe heavies break guards by default.
 
 ## 10. Hit reactions, stagger, poise

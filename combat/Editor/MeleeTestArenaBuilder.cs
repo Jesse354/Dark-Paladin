@@ -21,7 +21,8 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
         public const string SwordPath = DataFolder + "/Weapon_Sword_MeleeArena.asset";
         public const string AxePath = DataFolder + "/Weapon_Axe_MeleeArena.asset";
         public const string RootName = "MeleeTestArena";
-        public const string SpawnName = "PLAYER SPAWN POINT - place paladin here, facing +Z";
+        public const string SpawnName = "PlayerSpawnPoint";
+        const string LegacySpawnName = "PLAYER SPAWN POINT - place paladin here, facing +Z";
 
         [MenuItem("Clanker Studios/Combat/Build Melee Test Arena")]
         public static void BuildMeleeTestArena()
@@ -71,7 +72,6 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
             Material floorMat = MaterialAsset("Floor", new Color(0.38f, 0.39f, 0.41f));
             Material dummyMat = MaterialAsset("Dummy", new Color(0.65f, 0.43f, 0.25f));
             Material guardMat = MaterialAsset("Guard", new Color(0.25f, 0.42f, 0.72f));
-            Material markerMat = MaterialAsset("Marker", new Color(0.30f, 0.80f, 0.45f));
             Material facingMat = MaterialAsset("Facing", new Color(0.95f, 0.90f, 0.65f));
 
             EnsurePrefab(DummyPrefabPath, false, weakness, dummyMat, facingMat);
@@ -98,24 +98,18 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
             light.intensity = 1.1f;
             lightGo.transform.localRotation = Quaternion.Euler(50f, -30f, 0f);
 
-            Vector3 spawnPosition = new Vector3(MeleeArenaValues.SpawnX, 0f, MeleeArenaValues.SpawnZ);
+            GameObject spawn = EnsureSpawn(scene, arena);
+            Vector3 spawnPosition = spawn.transform.position;
+            Quaternion spawnRotation = spawn.transform.rotation;
+
             GameObject cameraGo = Child(arena.transform, "Fallback Camera", out created);
             Camera camera = Ensure<Camera>(cameraGo);
             Ensure<AudioListener>(cameraGo);
             Ensure<MeleeArenaFallbackCamera>(cameraGo);
             cameraGo.tag = "MainCamera";
-            Vector3 cameraPosition = spawnPosition + new Vector3(0f, 5f, -3f);
+            Vector3 cameraPosition = spawnPosition + spawnRotation * new Vector3(0f, 5f, -3f);
             cameraGo.transform.position = cameraPosition;
-            cameraGo.transform.rotation = Quaternion.LookRotation(spawnPosition + new Vector3(0f, 1f, 5f) - cameraPosition);
-
-            GameObject spawn = Child(arena.transform, SpawnName, out created);
-            Place(spawn, spawnPosition, Quaternion.identity, Vector3.one);
-            Ensure<PlayerSpawnPoint>(spawn);
-            GameObject marker;
-            marker = PrimitiveChild(spawn.transform, "Spawn marker (no collider)", PrimitiveType.Cylinder, markerMat, false, out created);
-            Place(marker, new Vector3(0f, 0.01f, 0f), Quaternion.identity, new Vector3(1.2f, 0.01f, 1.2f));
-            GameObject arrow = PrimitiveChild(spawn.transform, "Spawn forward (no collider)", PrimitiveType.Cube, facingMat, false, out created);
-            Place(arrow, new Vector3(0f, 0.025f, 0.85f), Quaternion.identity, new Vector3(0.15f, 0.02f, 0.6f));
+            cameraGo.transform.rotation = Quaternion.LookRotation(spawnPosition + spawnRotation * new Vector3(0f, 1f, 5f) - cameraPosition);
 
             var dummies = new TrainingDummy[MeleeArenaValues.DummyCount];
             for (int i = 0; i < dummies.Length; i++)
@@ -139,8 +133,8 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
 
                 float x, z;
                 MeleeArenaValues.DummyOffset(i, out x, out z);
-                dummy.transform.localPosition = spawnPosition + new Vector3(x, 0f, z);
-                dummy.transform.localRotation = Quaternion.LookRotation(new Vector3(-x, 0f, -z));
+                dummy.transform.position = spawnPosition + spawnRotation * new Vector3(x, 0f, z);
+                dummy.transform.rotation = Quaternion.LookRotation(spawnRotation * new Vector3(-x, 0f, -z));
                 dummy.transform.localScale = Vector3.one;
                 dummy.arena = arena;
                 dummy.gameObject.SetActive(true);
@@ -155,6 +149,8 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
 
             arena.dummies = dummies;
             arena.playerSpawn = spawn.transform;
+            arena.autoSword = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(SwordPath);
+            arena.autoAxe = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AxePath);
             arena.fallbackCamera = camera;
             // Keep a previously assigned player only while it still belongs to this scene.
             if (arena.player != null && arena.player.gameObject.scene != scene) arena.player = null;
@@ -176,7 +172,7 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
                 return;
             }
             Selection.activeGameObject = spawn;
-            Debug.Log("Dark Paladin: built " + ScenePath + ". Place the paladin at the selected player spawn point, then choose Clanker Studios > Combat > Set Up Selected Humanoid for Melee Test.");
+            Debug.Log("Dark Paladin: built " + ScenePath + ". Press Play to let Engy's ArenaBootstrap spawn the player at Michael's PlayerSpawnPoint. Set Up Selected Humanoid for Melee Test is a fallback.");
         }
 
         static void CheckDestinations()
@@ -195,7 +191,7 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
             Check<GameObject>(GuardPrefabPath);
             foreach (MeleeArenaValues.Attack a in MeleeArenaValues.ExtraAttacks)
                 Check<AttackDefinition>(AttackPath(a.Key));
-            foreach (string m in new[] { "Floor", "Dummy", "Guard", "Marker", "Facing" })
+            foreach (string m in new[] { "Floor", "Dummy", "Guard", "Facing" })
                 Check<Material>(DataFolder + "/Mat_" + m + ".mat");
 
             CheckPrefab(DummyPrefabPath);
@@ -375,6 +371,35 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
                 if (existingPrefab) PrefabUtility.UnloadPrefabContents(root);
                 else UnityEngine.Object.DestroyImmediate(root);
             }
+        }
+
+        static GameObject EnsureSpawn(Scene scene, MeleeTestArena arena)
+        {
+            int count;
+            PlayerSpawnPoint chosen = arena.EnsureSceneSpawn(scene.GetRootGameObjects(), SpawnName, LegacySpawnName, out count);
+            GameObject spawn = chosen.gameObject;
+
+            // Remove only the visual children created by the previous arena builder.
+            RemoveLegacyMarker(spawn.transform, "Spawn marker (no collider)");
+            RemoveLegacyMarker(spawn.transform, "Spawn forward (no collider)");
+
+            Record(chosen);
+            Record(spawn);
+            if (count > 1)
+                Debug.LogWarning("[Combat] The melee test arena contains more than one PlayerSpawnPoint. Kept " + spawn.name +
+                    " for the arena; remove the other spawn points so Engy's bootstrap uses the same one.");
+            return spawn;
+        }
+
+        static void RemoveLegacyMarker(Transform spawn, string name)
+        {
+            Transform marker = spawn.Find(name);
+            if (marker == null) return;
+            // Preserve anything the user parented to the old marker.
+            var children = new List<Transform>();
+            foreach (Transform child in marker) children.Add(child);
+            foreach (Transform child in children) child.SetParent(spawn, true);
+            UnityEngine.Object.DestroyImmediate(marker.gameObject);
         }
 
         public static MeleeTestArena FindArena(Scene scene)

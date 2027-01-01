@@ -207,7 +207,10 @@ namespace ClankerStudios.DarkPaladin.Combat
                 }
             }
 
-            if (poise != null && poise.IsGuardBroken) amount *= poise.guardBrokenDamageMultiplier;
+            // Damage order: base damage * weapon weakness; then * 0.5 if this hit breaks a guard,
+            // or * guardBrokenDamageMultiplier only for later hits during an existing guard-broken window.
+            // The breaking hit itself never receives the guard-broken bonus.
+            if (!guardBroken && poise != null && poise.IsGuardBroken) amount *= poise.guardBrokenDamageMultiplier;
 
             if (poise != null && !guardBroken)
             {

@@ -66,13 +66,14 @@ Run **Clanker Studios > Combat > Build Melee Test Arena** outside Play mode. Thi
 - The three training dummies and the guard dummy are instances of prefabs in `Assets/Combat/Prefabs/`. Each has Michael's `Health`, plus `TrainingDummy`, `Hurtbox`, `PoiseComponent` and `WeaknessProfileHolder` with a neutral `WeaknessProfile`. `TrainingDummy` implements Engy's `ILockOnTarget` and registers with `LockOnSystem`.
 - The guard dummy blocks frontal hits, raises its guard again after a stagger or guard break, and attacks a player who stands in front of it within 2.4 m. Its windup is 75 frames.
 - The pipeline-test weapon assets only contain sword light 1 and the axe heavy. The arena therefore also creates complete sword and axe weapons in `Assets/Combat/Data/MeleeArena/`: `Weapon_Sword_MeleeArena.asset` and `Weapon_Axe_MeleeArena.asset`.
-- Running the menu again reopens the same scene and reuses the same objects and assets. It keeps the paladin and other objects you added to the scene, but resets the generated arena objects to their default positions. It also restores the pipeline-test and arena attack values. Use a separate root object for the paladin rather than parenting him under the arena.
-- **This builder does not create the player character**, because the paladin depends on Engy's controller setup and the imported Humanoid model. Drag the paladin into the scene at **PLAYER SPAWN POINT - place paladin here, facing +Z** (0, 0, -5), facing +Z. Save the scene. If you press Play without a player, Engy's `ArenaBootstrap` creates a placeholder capsule at that spawn point, but that capsule has no combat components. Stop Play mode and add the real paladin.
+- Running the menu again reopens the same scene and reuses the same objects and assets. It keeps the paladin and other objects you added to the scene, but resets the generated arena objects, keeping and reusing an existing `PlayerSpawnPoint` where it is. It also restores the pipeline-test and arena attack values. Use a separate root object for the paladin rather than parenting him under the arena.
+- **This builder does not create the player character.** It creates Michael's `ClankerStudios.DarkPaladin.Level.PlayerSpawnPoint` at (0, 0, -5), facing +Z. If the scene already contains a `PlayerSpawnPoint`, the builder reuses it without changing its position or rotation, and places the dummies relative to it. Rebuilding migrates the old custom spawn marker and removes its generated visual marker children. When you press **Play**, Engy's `ArenaBootstrap` spawns its player, camera and lock-on at that point. In the editor and development builds, `MeleeTestArena` then adds Health, sword and axe combat, hurtboxes and the test input to that player if it has no `CombatController`. Engy's current bootstrap creates a placeholder capsule; use the fallback below to test with the Humanoid paladin. If several spawn points already exist in the scene, the builder warns and leaves the extra ones untouched.
 
-### Quick setup for an existing Humanoid player
+### Fallback setup for an existing Humanoid player
+Use this only if automatic spawning fails, or to test with the Humanoid paladin. Stop Play mode first.
 Select the paladin's root in the arena Hierarchy and run **Clanker Studios > Combat > Set Up Selected Humanoid for Melee Test**. The character needs an Animator with a valid Humanoid avatar. This adds or reuses the components listed below, assigns the arena weapons, connects the camera, turns off animation root motion, and moves the character to the spawn point. It does not change bow settings. Save the scene afterward. The action supports Undo.
 
-### Manual combat setup for an existing Humanoid player
+### Manual fallback combat setup for an existing Humanoid player
 1. Use a root object whose origin is at the paladin's feet. It needs Engy's `ThirdPersonController`, a `CharacterController` (for a 1.85 m character: height 1.85, radius 0.35, center 0, 0.925, 0) and `LockOnSystem`. Assign the Humanoid Animator to the controller and turn off **Apply Root Motion** on the Animator.
 2. On that root add Michael's `Health`, and combat's `WeaponLoadout`, `PoiseComponent` (max poise 60, stagger 30), `HitboxController`, `LockOnSystemAdapter` and `CombatController`. Set `HitboxController.origin` to the root, `teamId` to 0 and `hurtboxMask` to Everything (the dummies use the Default layer).
 3. Assign `Assets/Combat/Data/MeleeArena/Weapon_Sword_MeleeArena` and `Weapon_Axe_MeleeArena` to `WeaponLoadout.sword` and `axe`. Set starting weapon to Sword, switch frames to 24 and swap-at frame to 10.
@@ -171,6 +172,8 @@ Fixed buffers for overlap queries (NonAlloc), cached references, no `Find*` call
 
 ## Weakness ownership
 The `Hurtbox` applies `WeaknessProfile` multipliers. Cortana's enemy AI sends hits through `Hurtbox` and applies no weakness or damage math itself, so weakness is counted once.
+
+Damage order: base damage, then the weapon's weakness multiplier (once), then either half damage for the hit that breaks a guard or the +25% bonus for a later hit during the 90-frame guard-broken window. The breaking hit does not get +25%: an axe heavy (40) deals 20 to a guarding target with neutral weakness. The final amount goes to Michael's Health.
 
 ### Limb bend (constant string length)
 Jesse's rule (Jan 1, 2027): "the overall length of the string should not change. Instead, the wood of the bow should bend like a real bow." `BowStringRig` no longer stretches the string to the draw hand.
