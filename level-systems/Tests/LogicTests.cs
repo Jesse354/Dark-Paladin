@@ -37,6 +37,8 @@ public static class LogicTests
         CheckpointTests();
         PrisonerTests();
         BlockoutTests();
+        SpawnTests();
+        WalkableLayerTests();
         Console.WriteLine();
         Console.WriteLine("Passed: " + passed + "  Failed: " + failed);
         return failed == 0 ? 0 : 1;
@@ -396,4 +398,159 @@ public static class LogicTests
         }
         Check(grey, "all blockout materials are grey");
     }
+    class ThirdPersonController : MonoBehaviour { }
+
+    static void CallPrivate(object o, string method)
+    {
+        o.GetType().GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(o, null);
+    }
+
+    static int CountPlaceholders()
+    {
+        int n = 0;
+        foreach (Transform t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            if (t.gameObject.name == "PlaceholderPlayer_Paladin") n++;
+        return n;
+    }
+
+    static TempleBlockoutBuilder NewBuilder()
+    {
+        TempleBlockoutBuilder b = new GameObject("BlockoutBuilder").AddComponent<TempleBlockoutBuilder>();
+        b.Build();
+        return b;
+    }
+
+    static void SpawnTests()
+    {
+        ResetWorld();
+        Check(PlayerSpawnPoint.Find() == null, "no spawn point before a temple exists");
+        TempleBlockoutBuilder builder = NewBuilder();
+        PlayerSpawnPoint spawn = PlayerSpawnPoint.Find();
+        Check(spawn != null, "PlayerSpawnPoint.Find detects the temple");
+        Transform start = FindDeep(builder.transform, "StartSpot_Command_BlackScreen");
+        Check(UnityEngine.Object.FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None).Length == 1, "blockout creates exactly one PlayerSpawnPoint");
+        Check(spawn != null && start != null && spawn.transform == start, "PlayerSpawnPoint is at the Command start spot");
+        GameObject capsule = GameObject.Find("PlaceholderPlayer_Paladin");
+        Check(CountPlaceholders() == 1 && capsule != null, "placeholder capsule spawns when no player exists");
+        if (capsule != null && spawn != null)
+        {
+            float bottom = capsule.transform.position.y - 0.95f;
+            Check(Mathf.Abs(capsule.transform.position.x - spawn.transform.position.x) < 1e-4f &&
+                  Mathf.Abs(capsule.transform.position.z - spawn.transform.position.z) < 1e-4f &&
+                  Mathf.Abs(bottom - spawn.transform.position.y) < 1e-4f, "placeholder capsule spawns at PlayerSpawnPoint");
+            capsule.transform.position = new Vector3(50, 0, 50);
+            CheckpointManager.Instance.RestoreLastCheckpoint();
+            Check(Mathf.Abs(capsule.transform.position.x - spawn.transform.position.x) < 1e-4f &&
+                  Mathf.Abs(capsule.transform.position.z - spawn.transform.position.z) < 1e-4f &&
+                  Mathf.Abs(capsule.transform.position.y - 0.95f - spawn.transform.position.y) < 1e-4f,
+                  "death without a checkpoint returns capsule to PlayerSpawnPoint");
+        }
+        builder.Build();
+        Check(CountPlaceholders() == 1 && UnityEngine.Object.FindObjectsByType<PlayerSpawnPoint>(FindObjectsSortMode.None).Length == 1,
+              "rebuild keeps one capsule and one spawn point");
+        builder.ClearExisting();
+        Check(PlayerSpawnPoint.Find() == null, "clearing the temple removes the spawn point");
+
+        for (int kind = 0; kind < 3; kind++)
+        {
+            ResetWorld();
+            string label = kind == 0 ? "Player-tagged object" : kind == 1 ? "PlayerMarker" : "ThirdPersonController name";
+            GameObject existing = new GameObject("ExistingPlayer");
+            existing.transform.position = new Vector3(20, 1, 20);
+            Health h = existing.AddComponent<Health>();
+            if (kind == 0) existing.tag = "Player";
+            else if (kind == 1) existing.AddComponent<PlayerMarker>();
+            else existing.AddComponent<ThirdPersonController>();
+
+            // External manager starts before the builder, as can happen in Unity.
+            CheckpointManager mgr = new GameObject("ExternalManager").AddComponent<CheckpointManager>();
+            CallPrivate(mgr, "Start");
+            TempleBlockoutBuilder b = NewBuilder();
+            PlayerSpawnPoint sp = PlayerSpawnPoint.Find();
+            Check(CountPlaceholders() == 0, "no double player when existing player is " + label);
+            Check(mgr.Player == existing.transform && mgr.PlayerHealth == h, "manager uses existing player: " + label);
+            Check(sp != null && Vector3.Distance(existing.transform.position, sp.transform.position) < 1e-4f,
+                  "existing player placed at PlayerSpawnPoint: " + label);
+
+            existing.transform.position = new Vector3(30, 1, 30);
+            CallPrivate(mgr, "Start");
+            Check(Vector3.Distance(existing.transform.position, sp.transform.position) < 1e-4f,
+                  "manager Start places player at PlayerSpawnPoint: " + label);
+
+            existing.transform.position = new Vector3(30, 1, 30);
+            h.ApplyDamage(1000f);
+            mgr.RespawnNow();
+            Check(!h.IsDead && Vector3.Distance(existing.transform.position, sp.transform.position) < 1e-4f,
+                  "respawn without checkpoint uses PlayerSpawnPoint: " + label);
+
+            Checkpoint cp = FindDeep(b.transform, "Checkpoint_CP_Hall_SectionStart").GetComponent<Checkpoint>();
+            existing.transform.position = cp.SpawnPoint.position;
+            cp.TryActivate();
+            Check(!mgr.PlacePlayerAtInitialSpawn() && Vector3.Distance(existing.transform.position, cp.SpawnPoint.position) < 1e-4f,
+                  "initial placement does not override an active checkpoint: " + label);
+            existing.transform.position = new Vector3(30, 1, 30);
+            h.ApplyDamage(1000f);
+            mgr.RespawnNow();
+            Check(Vector3.Distance(existing.transform.position, cp.SpawnPoint.position) < 1e-4f,
+                  "respawn with active checkpoint uses that checkpoint: " + label);
+
+            b.Build();
+            Check(CountPlaceholders() == 0, "rebuild does not spawn a second player: " + label);
+        }
+    }
+
+    static void WalkableLayerTests()
+    {
+        ResetWorld();
+        Check(TempleLayout.WalkableLayerName == "Walkable", "walkable layer name constant");
+        Debug.Messages.Clear();
+        TempleBlockoutBuilder b = new GameObject("BlockoutBuilder").AddComponent<TempleBlockoutBuilder>();
+        b.Build();
+        Transform root = b.transform.Find(TempleBlockoutBuilder.RootName);
+        int layer = LayerMask.NameToLayer("Walkable");
+        int floors = 0, sideFloors = 0, steps = 0, ledges = 0, bad = 0, others = 0, badOthers = 0;
+        foreach (Renderer r in root.gameObject.GetComponentsInChildren<Renderer>(true))
+        {
+            string n = r.gameObject.name;
+            bool floor = n.EndsWith("_Floor");
+            bool step = n.Contains("_Step_");
+            bool platform = n.EndsWith("_Platform") || n == "Inner_Priest_Dais";
+            if (floor) floors++;
+            if (floor && n.Contains("_SideRoom_Optional")) sideFloors++;
+            if (step) steps++;
+            if (n.EndsWith("_Platform") && n.Contains("_ArcherLedge_")) ledges++;
+            if (floor || step || platform)
+            {
+                if (r.gameObject.layer != layer) { bad++; Console.WriteLine("INFO not walkable: " + n); }
+            }
+            else
+            {
+                others++;
+                if (r.gameObject.layer == layer) { badOthers++; Console.WriteLine("INFO unexpectedly walkable: " + n); }
+            }
+        }
+        Check(floors >= 20 && sideFloors == 4, "blockout has floors, including four side-room floors (" + floors + ")");
+        Check(steps == 4 * 8 + 4 * 6 && ledges == 4, "blockout has descent stairs and ledge steps (" + steps + ") and ledges (" + ledges + ")");
+        Check(bad == 0, "all floors, stairs, ledge tops, side-room floors, altar and dais use Walkable layer (" + bad + " wrong)");
+        Check(others > 0 && badOthers == 0, "walls, cover and props are off the Walkable layer (" + badOthers + " wrong)");
+        Check(!Debug.Messages.Exists(m => m.Contains("Walkable")), "no warning when Walkable layer exists");
+
+        b.ClearExisting();
+        try
+        {
+            LayerMask.Layers.Remove("Walkable");
+            Debug.Messages.Clear();
+            b.Build();
+            Transform root2 = b.transform.Find(TempleBlockoutBuilder.RootName);
+            Transform floor = FindDeep(root2, "Command_Room_Floor");
+            int warnings = Debug.Messages.FindAll(m => m.StartsWith("WARN") && m.Contains("Walkable")).Count;
+            Check(floor != null && floor.gameObject.layer == 0, "missing Walkable layer falls back to Default");
+            Check(warnings == 1, "missing Walkable layer logs one warning (" + warnings + ")");
+        }
+        finally
+        {
+            LayerMask.Layers["Walkable"] = 6;
+        }
+    }
+
 }

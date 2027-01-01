@@ -101,9 +101,13 @@ namespace ClankerStudios.DarkPaladin.Level
                 initialPosition = player.position;
                 initialRotation = player.rotation;
             }
-            // Pick up objects that enabled before this manager existed.
-            foreach (CheckpointPersistentBase p in FindObjectsByType<CheckpointPersistentBase>(FindObjectsSortMode.None))
-                Register(p);
+            PlacePlayerAtInitialSpawn();
+            // Pick up objects that enabled before this manager existed, including direct ICheckpointPersistent implementers.
+            foreach (MonoBehaviour p in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+            {
+                ICheckpointPersistent persistent = p as ICheckpointPersistent;
+                if (persistent != null) Register(persistent);
+            }
             if (snapshot == null) snapshot = CaptureSnapshot(null);
         }
 
@@ -142,6 +146,7 @@ namespace ClankerStudios.DarkPaladin.Level
                 }
                 catch (Exception) { /* tag not defined in this project */ }
             }
+            if (player == null) player = PlayerSpawnPoint.FindController();
             if (player == null) return;
             Health h = player.GetComponentInParent<Health>();
             if (h == null) h = player.GetComponent<Health>();
@@ -292,6 +297,12 @@ namespace ClankerStudios.DarkPaladin.Level
                 pos = spawn.position;
                 rot = spawn.rotation;
             }
+            else if (PlayerSpawnPoint.Find() != null)
+            {
+                Transform spawn = PlayerSpawnPoint.Find().transform;
+                pos = spawn.position;
+                rot = spawn.rotation;
+            }
             else if (fallbackSpawn != null)
             {
                 pos = fallbackSpawn.position;
@@ -299,10 +310,8 @@ namespace ClankerStudios.DarkPaladin.Level
             }
             if (player != null)
             {
-                bool hadController = playerController != null && playerController.enabled;
-                if (hadController) playerController.enabled = false;
-                player.SetPositionAndRotation(pos, rot);
-                if (hadController) playerController.enabled = true;
+                bool useOffset = lastCheckpoint != null || PlayerSpawnPoint.Find() != null;
+                MovePlayer(useOffset ? pos + Vector3.up * PlayerPivot() : pos, rot);
             }
 
             // Health: revive with saved health (never zero, so a bad snapshot can't soft-lock).
@@ -327,6 +336,39 @@ namespace ClankerStudios.DarkPaladin.Level
             if (restored != null) restored(snapshot);
         }
 
+        /// <summary>
+        /// Place the player at the temple's PlayerSpawnPoint if one exists and no checkpoint is active.
+        /// Called on Start and by TempleBlockoutBuilder, because the builder may run after this manager's Start.
+        /// Returns true if the player was placed.
+        /// </summary>
+        public bool PlacePlayerAtInitialSpawn()
+        {
+            if (lastCheckpoint != null) return false;
+            PlayerSpawnPoint spawn = PlayerSpawnPoint.Find();
+            if (spawn == null) return false;
+            if (player == null || PlayerSpawnPoint.IsRetiring(player)) ResolvePlayer();
+            if (player == null) return false;
+            initialPosition = spawn.transform.position;
+            initialRotation = spawn.transform.rotation;
+            MovePlayer(initialPosition + Vector3.up * PlayerPivot(), initialRotation);
+            return true;
+        }
+
+        float PlayerPivot()
+        {
+            if (player == null) return 0f;
+            PlayerMarker m = player.GetComponent<PlayerMarker>();
+            return m != null ? m.PivotHeight : 0f;
+        }
+
+        void MovePlayer(Vector3 pos, Quaternion rot)
+        {
+            bool hadController = playerController != null && playerController.enabled;
+            if (hadController) playerController.enabled = false;
+            player.SetPositionAndRotation(pos, rot);
+            if (hadController) playerController.enabled = true;
+        }
+
         /// <summary>Start a brand-new run: forget checkpoints and prisoner decisions.</summary>
         public void ResetForNewRun()
         {
@@ -341,7 +383,12 @@ namespace ClankerStudios.DarkPaladin.Level
 
     /// <summary>Optional marker for the paladin root, so the manager can find the player without relying on tags.</summary>
     [AddComponentMenu("Dark Paladin/Level/Player Marker")]
-    public class PlayerMarker : MonoBehaviour { }
+    public class PlayerMarker : MonoBehaviour
+    {
+        /// <summary>Height of this root above the floor. Zero for a normal feet-level player; set for the placeholder capsule.</summary>
+        [SerializeField] float pivotHeight;
+        public float PivotHeight { get { return pivotHeight; } set { pivotHeight = value; } }
+    }
 
     /// <summary>
     /// Base class for checkpoint-saved objects. Registers with the CheckpointManager on enable.

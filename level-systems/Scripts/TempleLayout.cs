@@ -12,6 +12,9 @@ namespace ClankerStudios.DarkPaladin.Level
     [CreateAssetMenu(fileName = "TempleLayout", menuName = "Dark Paladin/Temple Layout")]
     public class TempleLayout : ScriptableObject
     {
+        /// <summary>Layer for every walkable surface. Must be added in Project Settings &gt; Tags and Layers. NavMesh baking can collect only this layer.</summary>
+        public const string WalkableLayerName = "Walkable";
+
         [Header("Combat reach (Gamma starting numbers, metres) - used to sanity-check room sizes")]
         public float swordReach = 2.2f;
         public float swordLungeReach = 2.8f;

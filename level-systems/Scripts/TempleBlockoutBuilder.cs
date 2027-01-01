@@ -35,6 +35,7 @@ namespace ClankerStudios.DarkPaladin.Level
         Transform root;
         float z;       // next free Z (south edge of the next piece)
         float floorY;  // current floor height
+        int walkableLayer;
 
         void Start()
         {
@@ -46,6 +47,12 @@ namespace ClankerStudios.DarkPaladin.Level
         {
             TempleLayout L = layout != null ? layout : TempleLayout.CreateDefault();
             ClearExisting();
+            walkableLayer = LayerMask.NameToLayer(TempleLayout.WalkableLayerName);
+            if (walkableLayer == -1)
+            {
+                Debug.LogWarning("Layer '" + TempleLayout.WalkableLayerName + "' is not defined. Walkable surfaces use the Default layer. Add it in Project Settings > Tags and Layers.");
+                walkableLayer = 0; // Default
+            }
             CreateMaterials();
             BuiltNames.Clear();
 
@@ -63,21 +70,55 @@ namespace ClankerStudios.DarkPaladin.Level
             z = 0f;
             floorY = 0f;
 
-            Vector3 startSpot = BuildCommand(L);
+            BuildCommand(L);
             BuildOuterGateAndCourtyard(L);
             BuildHallOfWorship(L);
             BuildCrypts(L);
             BuildLowerSanctumGap(L);
             BuildInnerSanctum(L);
 
-            if (createPlaceholderPlayer) BuildPlaceholderPlayer(L, startSpot);
+            PlayerSpawnPoint spawn = FindSpawnInRoot();
+            Transform existingPlayer = PlayerSpawnPoint.FindExistingPlayer();
+            CheckpointManager mgr = CheckpointManager.Instance;
+            if (existingPlayer == null && mgr != null && mgr.Player != null && !PlayerSpawnPoint.IsRetiring(mgr.Player))
+                existingPlayer = mgr.Player;
+
+            if (existingPlayer != null)
+            {
+                // An existing player (e.g. Engy's controller) is used as is; never spawn a second one.
+                if (mgr != null)
+                {
+                    if (mgr.Player == null || PlayerSpawnPoint.IsRetiring(mgr.Player)) mgr.SetPlayer(existingPlayer);
+                    mgr.PlacePlayerAtInitialSpawn();
+                }
+                else if (spawn != null)
+                {
+                    existingPlayer.SetPositionAndRotation(spawn.transform.position, spawn.transform.rotation);
+                }
+            }
+            else if (createPlaceholderPlayer && spawn != null)
+            {
+                BuildPlaceholderPlayer(L, spawn);
+            }
+        }
+
+        PlayerSpawnPoint FindSpawnInRoot()
+        {
+            foreach (PlayerSpawnPoint p in root.gameObject.GetComponentsInChildren<PlayerSpawnPoint>(true)) return p;
+            return null;
         }
 
         [ContextMenu("Clear Blockout")]
         public void ClearExisting()
         {
             Transform existing = transform.Find(RootName);
-            if (existing != null) Destroy(existing.gameObject);
+            if (existing != null)
+            {
+                // Destroy is deferred until the end of the frame; ignore the old blockout meanwhile.
+                PlayerSpawnPoint.Retire(existing.gameObject);
+                existing.SetParent(null);
+                Destroy(existing.gameObject);
+            }
         }
 
         // ---------------- sections ----------------
@@ -89,7 +130,12 @@ namespace ClankerStudios.DarkPaladin.Level
             Room(s, "Command_Room", 0f, cz, floorY, L.commandWidth, L.commandLength, L.commandHeight, L,
                  false, true, 0f, 0f);
             Vector3 spot = new Vector3(0f, floorY, cz);
-            Marker(s, "StartSpot_Command_BlackScreen", spot, MarkerKind.StartSpot, Vector3.one);
+            GameObject start = Marker(s, "StartSpot_Command_BlackScreen", spot, MarkerKind.StartSpot, Vector3.one);
+            start.transform.rotation = transform.rotation;
+            // Keep exactly one initial spawn point in the scene.
+            foreach (PlayerSpawnPoint other in FindObjectsByType<PlayerSpawnPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (other != null && !PlayerSpawnPoint.IsRetiring(other.transform)) Destroy(other);
+            start.AddComponent<PlayerSpawnPoint>();
             CheckpointAt(s, "CP_Command", new Vector3(0f, floorY, z + 2f), L);
             z += L.commandLength;
             Corridor(s, "Corridor_Command_to_OuterGate", L);
@@ -179,7 +225,7 @@ namespace ClankerStudios.DarkPaladin.Level
             LowCover(s, "Hall_Cover_Pews_02", new Vector3(3f, floorY, hz + 2f), L);
 
             // Raised altar platform at the north end with archer ledge above on the east wall
-            Box(s, "Hall_Altar_Platform", new Vector3(0f, floorY + 0.6f, z + L.hallLength - 6f), new Vector3(10f, 1.2f, 6f), greyAccent);
+            Walkable(Box(s, "Hall_Altar_Platform", new Vector3(0f, floorY + 0.6f, z + L.hallLength - 6f), new Vector3(10f, 1.2f, 6f), greyAccent));
             Ledge(s, "Hall_ArcherLedge_East", new Vector3(hw - L.ledgeDepth * 0.5f, floorY, hz + 0.12f * L.hallLength), L.ledgeDepth, 0.3f * L.hallLength, L, -1);
             Ledge(s, "Hall_ArcherLedge_West", new Vector3(-hw + L.ledgeDepth * 0.5f, floorY, hz - 0.2f * L.hallLength), L.ledgeDepth, 0.25f * L.hallLength, L, +1);
 
@@ -311,7 +357,7 @@ namespace ClankerStudios.DarkPaladin.Level
                 Pillar(s, "Inner_Pillar_East_" + (i + 1), new Vector3(iw * 0.6f, floorY, pz), L.innerHeight, L);
             }
             // Dais for the priest at the north end
-            Box(s, "Inner_Priest_Dais", new Vector3(0f, floorY + 0.75f, z + L.innerLength - 6f), new Vector3(12f, 1.5f, 7f), greyAccent);
+            Walkable(Box(s, "Inner_Priest_Dais", new Vector3(0f, floorY + 0.75f, z + L.innerLength - 6f), new Vector3(12f, 1.5f, 7f), greyAccent));
             Marker(s, "Anchor_Ending_PriestFatalBlow", new Vector3(0f, floorY + 1.5f, z + L.innerLength - 11f), MarkerKind.Anchor, new Vector3(2f, 4f, 0.5f));
 
             SideRoom(s, "Inner_SideRoom_Optional", -1, iz, L.innerWidth, L);
@@ -343,7 +389,7 @@ namespace ClankerStudios.DarkPaladin.Level
         {
             Transform r = Child(parent, name);
             float t = L.wallThickness;
-            Box(r, name + "_Floor", new Vector3(cx, fy - L.floorThickness * 0.5f, cz), new Vector3(w + 2f * t, L.floorThickness, l + 2f * t), greyFloor);
+            Walkable(Box(r, name + "_Floor", new Vector3(cx, fy - L.floorThickness * 0.5f, cz), new Vector3(w + 2f * t, L.floorThickness, l + 2f * t), greyFloor));
             WallWithGap(r, name + "_Wall_South", true, cx, cz - l * 0.5f - t * 0.5f, w + 2f * t, fy, h, t, southDoor ? L.doorWidth : 0f, L);
             WallWithGap(r, name + "_Wall_North", true, cx, cz + l * 0.5f + t * 0.5f, w + 2f * t, fy, h, t, northDoor ? L.doorWidth : 0f, L);
             WallWithGap(r, name + "_Wall_West", false, cx - w * 0.5f - t * 0.5f, cz, l, fy, h, t, westDoorWidth, L);
@@ -384,7 +430,7 @@ namespace ClankerStudios.DarkPaladin.Level
             Transform c = Child(parent, name);
             float t = L.wallThickness;
             float w = L.corridorWidth;
-            Box(c, name + "_Floor", new Vector3(0f, floorY - L.floorThickness * 0.5f, cz), new Vector3(w + 2f * t, L.floorThickness, length), greyFloor);
+            Walkable(Box(c, name + "_Floor", new Vector3(0f, floorY - L.floorThickness * 0.5f, cz), new Vector3(w + 2f * t, L.floorThickness, length), greyFloor));
             Box(c, name + "_Wall_West", new Vector3(-w * 0.5f - t * 0.5f, floorY + L.corridorHeight * 0.5f, cz), new Vector3(t, L.corridorHeight, length), greyWall);
             Box(c, name + "_Wall_East", new Vector3(w * 0.5f + t * 0.5f, floorY + L.corridorHeight * 0.5f, cz), new Vector3(t, L.corridorHeight, length), greyWall);
             z += length;
@@ -406,7 +452,7 @@ namespace ClankerStudios.DarkPaladin.Level
                 float bottom = floorY - L.stairDrop - L.floorThickness;
                 float hgt = top - bottom;
                 float cz = z + stepLen * (i + 0.5f);
-                Box(st, name + "_Step_" + (i + 1), new Vector3(0f, bottom + hgt * 0.5f, cz), new Vector3(w, hgt, stepLen), greyFloor);
+                Walkable(Box(st, name + "_Step_" + (i + 1), new Vector3(0f, bottom + hgt * 0.5f, cz), new Vector3(w, hgt, stepLen), greyFloor));
             }
             float baseY = floorY - L.stairDrop;
             Box(st, name + "_Wall_West", new Vector3(-w * 0.5f - t * 0.5f, floorY + L.corridorHeight * 0.5f - L.stairDrop * 0.5f, z + length * 0.5f), new Vector3(t, L.corridorHeight + L.stairDrop, length), greyWall);
@@ -436,7 +482,7 @@ namespace ClankerStudios.DarkPaladin.Level
         void Ledge(Transform parent, string name, Vector3 floorCenter, float depth, float length, TempleLayout L, int dir)
         {
             Transform lg = Child(parent, name);
-            Box(lg, name + "_Platform", floorCenter + Vector3.up * L.ledgeHeight * 0.5f, new Vector3(depth, L.ledgeHeight, length), greyAccent);
+            Walkable(Box(lg, name + "_Platform", floorCenter + Vector3.up * L.ledgeHeight * 0.5f, new Vector3(depth, L.ledgeHeight, length), greyAccent));
             int steps = 6; // ledge steps
             float rise = L.ledgeHeight / steps;
             float run = 0.8f;
@@ -444,7 +490,7 @@ namespace ClankerStudios.DarkPaladin.Level
             {
                 float top = rise * (i + 1);
                 float sz = floorCenter.z - length * 0.5f - run * (steps - i) + run * 0.5f;
-                Box(lg, name + "_Step_" + (i + 1), new Vector3(floorCenter.x, floorCenter.y + top * 0.5f, sz), new Vector3(depth * 0.6f, top, run), greyAccent);
+                Walkable(Box(lg, name + "_Step_" + (i + 1), new Vector3(floorCenter.x, floorCenter.y + top * 0.5f, sz), new Vector3(depth * 0.6f, top, run), greyAccent));
             }
         }
 
@@ -466,7 +512,7 @@ namespace ClankerStudios.DarkPaladin.Level
             float t = L.wallThickness;
             float w = L.sideRoomWidth, l = L.sideRoomLength, h = L.sideRoomHeight;
             // Floor runs from the arena wall's outer face to the side room's outer wall face.
-            Box(sr, name + "_Floor", new Vector3(side * (innerFace + (w + t) * 0.5f), floorY - L.floorThickness * 0.5f, cz), new Vector3(w + t, L.floorThickness, l + 2f * t), greyFloor);
+            Walkable(Box(sr, name + "_Floor", new Vector3(side * (innerFace + (w + t) * 0.5f), floorY - L.floorThickness * 0.5f, cz), new Vector3(w + t, L.floorThickness, l + 2f * t), greyFloor));
             Box(sr, name + "_Wall_Outer", new Vector3(side * (innerFace + w + t * 0.5f), floorY + h * 0.5f, cz), new Vector3(t, h, l + 2f * t), greyWall);
             Box(sr, name + "_Wall_South", new Vector3(cx, floorY + h * 0.5f, cz - l * 0.5f - t * 0.5f), new Vector3(w, h, t), greyWall);
             Box(sr, name + "_Wall_North", new Vector3(cx, floorY + h * 0.5f, cz + l * 0.5f + t * 0.5f), new Vector3(w, h, t), greyWall);
@@ -619,16 +665,19 @@ namespace ClankerStudios.DarkPaladin.Level
             return go;
         }
 
-        void BuildPlaceholderPlayer(TempleLayout L, Vector3 spot)
+        void BuildPlaceholderPlayer(TempleLayout L, PlayerSpawnPoint spawn)
         {
             GameObject p = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             p.name = "PlaceholderPlayer_Paladin";
             p.transform.SetParent(root, false);
             p.transform.localScale = new Vector3(0.7f, L.paladinHeight * 0.5f, 0.7f);
-            p.transform.position = spot + Vector3.up * (L.paladinHeight * 0.5f + 0.05f);
+            float pivot = L.paladinHeight * 0.5f + 0.05f;
+            p.transform.position = spawn.transform.position + Vector3.up * pivot;
+            p.transform.rotation = spawn.transform.rotation;
             Paint(p, greyAccent);
             p.AddComponent<Health>();
-            p.AddComponent<PlayerMarker>();
+            PlayerMarker marker = p.AddComponent<PlayerMarker>();
+            marker.PivotHeight = pivot;
             BuiltNames.Add(p.name);
             CheckpointManager mgr = CheckpointManager.Instance;
             if (mgr != null) mgr.SetPlayer(p.transform);
@@ -642,6 +691,12 @@ namespace ClankerStudios.DarkPaladin.Level
             go.transform.SetParent(parent, false);
             BuiltNames.Add(name);
             return go.transform;
+        }
+
+        GameObject Walkable(GameObject go)
+        {
+            go.layer = walkableLayer;
+            return go;
         }
 
         GameObject Box(Transform parent, string name, Vector3 center, Vector3 size, Material mat)

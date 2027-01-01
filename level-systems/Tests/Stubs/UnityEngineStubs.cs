@@ -14,7 +14,7 @@ namespace UnityEngine
             GameObject go = o as GameObject;
             if (go != null) { DestroyTree(go); if (go.transform.parent != null) go.transform.SetParent(null); return; }
             Component c = o as Component;
-            if (c != null) c.gameObject.RemoveComponent(c);
+            if (c != null) { c.ComponentDestroyed = true; c.gameObject.RemoveComponent(c); }
         }
         static void DestroyTree(GameObject go)
         {
@@ -40,6 +40,11 @@ namespace UnityEngine
                     if (c is T && !found.Contains((T)(object)c)) found.Add((T)(object)c);
             return found.ToArray();
         }
+        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) where T : Object
+        {
+            // The stub keeps all live objects; both modes are equivalent for these tests.
+            return FindObjectsByType<T>(mode);
+        }
         public static implicit operator bool(Object o) { return o != null && !o.IsDestroyed; }
         public static bool operator ==(Object a, Object b)
         {
@@ -54,6 +59,17 @@ namespace UnityEngine
         internal virtual bool IsDestroyed { get { return false; } }
     }
 
+    public struct LayerMask
+    {
+        public static readonly Dictionary<string, int> Layers = new Dictionary<string, int> { { "Default", 0 }, { "Walkable", 6 } };
+        public static int NameToLayer(string name)
+        {
+            int i;
+            return Layers.TryGetValue(name, out i) ? i : -1;
+        }
+    }
+
+    public enum FindObjectsInactive { Exclude, Include }
     public enum FindObjectsSortMode { None, InstanceID }
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
     public enum Space { World, Self }
@@ -65,6 +81,7 @@ namespace UnityEngine
         internal bool Destroyed;
         bool active = true;
         public string tag = "Untagged";
+        public int layer;
         public Transform transform { get; private set; }
 
         public GameObject() : this("GameObject") { }
@@ -165,7 +182,8 @@ namespace UnityEngine
     public class Component : Object
     {
         public GameObject gameObject;
-        internal override bool IsDestroyed { get { return !ReferenceEquals(gameObject, null) && gameObject.Destroyed; } }
+        internal bool ComponentDestroyed;
+        internal override bool IsDestroyed { get { return ComponentDestroyed || (!ReferenceEquals(gameObject, null) && gameObject.Destroyed); } }
         public Transform transform { get { return gameObject.transform; } }
         internal virtual void InternalAwake() { }
         public T GetComponent<T>() { return gameObject.GetComponent<T>(); }
