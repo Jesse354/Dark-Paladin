@@ -231,16 +231,69 @@ public static class MeleeArenaTests
         Check(Hit(g, "Sword_Light1", true) == HitOutcome.Damaged, "attack from behind bypasses guard");
         g.ResetDummy();
         Check(Hit(g, "Axe_Heavy") == HitOutcome.GuardBroken, "axe heavy breaks guard");
-        // Existing behaviour: the breaking hit also receives the +25% guard-broken multiplier (40 * 0.5 * 1.25).
-        Eq(g.health.Current, 975f, "current guard-breaking hit deals 25 damage");
+        Eq(g.health.Current, 980f, "guard-breaking hit deals half damage");
         Eq(g.poise.RemainingStateFrames, 90f, "guard break lasts 90 frames");
         Call(g, "Update");
         Check(!g.hurtbox.isBlocking, "guard stays lowered while broken");
         Hit(g, "Sword_Light1");
-        Eq(g.health.Current, 960f, "guard-broken dummy takes 25 percent more damage");
+        Eq(g.health.Current, 965f, "guard-broken dummy takes 25 percent more damage");
         for (int i = 0; i < 91; i++) Call(g.poise, "Update");
         Call(g, "Update");
         Check(g.hurtbox.isBlocking && !g.poise.IsGuardBroken, "guard returns after 90 frames");
+
+        // Guard-break test using separate dummies: breaking hit, hit near the end of the window,
+        // and a hit after the window expires.
+        TrainingDummy timing = Dummy(true);
+        Check(Hit(timing, "Axe_Heavy") == HitOutcome.GuardBroken, "timing dummy guard broken");
+        Eq(1000f - timing.health.Current, 20f, "axe heavy guard-breaking hit deals exactly 20");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Eq(timing.hurtbox.LastDebugHit.Damage, 20f, "overlay records 20 for guard-breaking hit");
+#endif
+        for (int i = 0; i < 89; i++) Call(timing.poise, "Update");
+        Check(timing.poise.IsGuardBroken, "guard still broken after 89 frames");
+        float hpBefore = timing.health.Current;
+        Hit(timing, "Sword_Light1");
+        Eq(hpBefore - timing.health.Current, 15f, "hit within 90 frames gets 25 percent bonus");
+        for (int i = 0; i < 2; i++) Call(timing.poise, "Update");
+        Call(timing, "Update");
+        Check(!timing.poise.IsGuardBroken, "guard-broken window ends after 90 frames");
+
+        hpBefore = timing.health.Current;
+        Check(Hit(timing, "Sword_Light1") == HitOutcome.Blocked, "restored guard blocks frontal hit after window");
+        Eq(hpBefore - timing.health.Current, 0f, "blocked hit after window deals no damage");
+        hpBefore = timing.health.Current;
+        Check(Hit(timing, "Sword_Light1", true) == HitOutcome.Damaged, "back hit lands after window");
+        Eq(hpBefore - timing.health.Current, 12f, "hit after guard-broken window gets no bonus");
+        timing.hurtbox.isBlocking = false;
+        hpBefore = timing.health.Current;
+        Check(Hit(timing, "Axe_Heavy") == HitOutcome.Damaged, "unguarded axe hit after window");
+        Eq(hpBefore - timing.health.Current, 40f, "axe hit after window deals full base damage without bonus");
+        Call(timing, "OnDisable");
+
+        // Weakness is applied first, then the single guard multiplier. Neither adds a second weakness multiplier.
+        TrainingDummy weak = Dummy(true);
+        weak.weakness.profile.axeDamageMultiplier = 1.5f;
+        weak.weakness.profile.swordDamageMultiplier = 2f;
+        Check(Hit(weak, "Axe_Heavy") == HitOutcome.GuardBroken, "weak target guard broken");
+        Eq(1000f - weak.health.Current, 30f, "weakness guard break: 40 * 1.5 weakness * 0.5");
+        hpBefore = weak.health.Current;
+        Hit(weak, "Sword_Light1");
+        Eq(hpBefore - weak.health.Current, 30f, "weakness during window: 12 * 2 weakness * 1.25");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Eq(weak.hurtbox.LastDebugHit.WeaknessMultiplier, 2f, "overlay reports weakness separately from guard bonus");
+#endif
+        for (int i = 0; i < 91; i++) Call(weak.poise, "Update");
+        hpBefore = weak.health.Current;
+        Hit(weak, "Sword_Light1", true);
+        Eq(hpBefore - weak.health.Current, 24f, "weakness after window: 12 * 2, no guard bonus");
+        Call(weak, "OnDisable");
+
+        string guardDesign = File.ReadAllText(Path.Combine(root, "combat/docs/combat-design.md"));
+        Check(guardDesign.Contains("deals 50% damage"), "design specifies half damage for guard-breaking hit");
+        Check(guardDesign.Contains("1. Apply the weapon's weakness damage multiplier once"), "design documents weakness multiplier first");
+        Check(guardDesign.Contains("2. If this hit breaks a raised guard, multiply by 0.5"), "design documents guard multiplier second");
+        Check(guardDesign.Contains("3. Otherwise, if the target is already guard broken, multiply by 1.25"), "design documents later guard-broken bonus");
+        Check(guardDesign.Contains("4. Send the final damage to Michael's Health"), "design documents final damage delivery");
 
         // Guard dummy attacks the player through the normal hurtbox path.
         var playerGo = new GameObject("Player");
@@ -267,6 +320,69 @@ public static class MeleeArenaTests
         Call(d, "OnDisable");
         Call(g, "OnDisable");
         Eq(LockOnSystem.RegisteredCount, registered, "disabled dummies unregister");
+
+        // Spawn selection and reuse.
+        var arenaGo = new GameObject("Arena");
+        var arenaTest = arenaGo.AddComponent<MeleeTestArena>();
+        int spawnCount;
+        PlayerSpawnPoint createdSpawn = arenaTest.EnsureSceneSpawn(new[] { arenaGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
+        Eq(spawnCount, 0, "new arena has no previous spawn");
+        Check(createdSpawn != null && createdSpawn.GetType() == typeof(ClankerStudios.DarkPaladin.Level.PlayerSpawnPoint),
+            "arena creates Michael's PlayerSpawnPoint");
+        Eq(createdSpawn.transform.localPosition.z, MeleeArenaValues.SpawnZ, "new spawn uses default arena position");
+
+        var separateSpawnGo = new GameObject("Existing spawn");
+        var existingSpawn = separateSpawnGo.AddComponent<PlayerSpawnPoint>();
+        separateSpawnGo.transform.position = new Vector3(1f, 0f, -4f);
+        var reuseArenaGo = new GameObject("Reuse arena");
+        var reuseArena = reuseArenaGo.AddComponent<MeleeTestArena>();
+        PlayerSpawnPoint reused = reuseArena.EnsureSceneSpawn(new[] { reuseArenaGo, separateSpawnGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
+        Check(ReferenceEquals(reused, existingSpawn), "existing scene PlayerSpawnPoint is reused");
+        Eq(spawnCount, 1, "one existing spawn found");
+        Eq(reused.transform.position.x, 1f, "existing spawn position preserved");
+        Check(reused.gameObject.name == "Existing spawn", "existing user spawn keeps its name");
+        reuseArena.playerSpawn = reused.transform;
+        PlayerSpawnPoint reusedAgain = reuseArena.EnsureSceneSpawn(new[] { reuseArenaGo, separateSpawnGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
+        Check(ReferenceEquals(reusedAgain, existingSpawn) && spawnCount == 1, "rebuilding reuses the same spawn without duplicates");
+
+        var choices = new System.Collections.Generic.List<PlayerSpawnPoint> { null, createdSpawn, existingSpawn };
+        Check(ReferenceEquals(MeleeTestArena.ChooseSpawn(choices, existingSpawn), existingSpawn), "assigned arena spawn preferred");
+        existingSpawn.enabled = false;
+        Check(ReferenceEquals(MeleeTestArena.ChooseSpawn(choices, null), createdSpawn), "active spawn preferred over disabled spawn");
+        choices = new System.Collections.Generic.List<PlayerSpawnPoint> { existingSpawn };
+        Check(ReferenceEquals(MeleeTestArena.ChooseSpawn(choices, null), existingSpawn), "disabled spawn reused when it is the only one");
+        reuseArena.EnsureSceneSpawn(new[] { reuseArenaGo, separateSpawnGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
+        Check(existingSpawn.enabled, "reused spawn is enabled");
+        Check(MeleeTestArena.ChooseSpawn(new System.Collections.Generic.List<PlayerSpawnPoint>(), null) == null, "no spawn returns null");
+
+        var legacyGo = new GameObject("legacy spawn");
+        var legacyPoint = legacyGo.AddComponent<PlayerSpawnPoint>();
+        var legacyReused = reuseArena.EnsureSceneSpawn(new[] { legacyGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
+        Check(ReferenceEquals(legacyReused, legacyPoint) && legacyGo.name == "PlayerSpawnPoint", "legacy spawn marker migrated to PlayerSpawnPoint");
+
+        string builderSource = File.ReadAllText(Path.Combine(root, "combat/Editor/MeleeTestArenaBuilder.cs"));
+        Check(builderSource.Contains("arena.EnsureSceneSpawn(scene.GetRootGameObjects()"), "builder searches the whole scene for a spawn");
+        Check(!builderSource.Contains("Marker\", new Color"), "builder no longer creates custom spawn marker material");
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        var bootstrapPlayer = new GameObject("PlayerPlaceholder");
+        var bootstrapController = bootstrapPlayer.AddComponent<ClankerStudios.DarkPaladin.Player.ThirdPersonController>();
+        var bootstrapLock = bootstrapPlayer.AddComponent<LockOnSystem>();
+        arenaTest.autoSword = new WeaponDefinition();
+        arenaTest.autoAxe = new WeaponDefinition();
+        CombatController equipped = arenaTest.EquipSpawnedPlayer(bootstrapController);
+        Check(equipped != null && equipped.loadout.sword == arenaTest.autoSword, "bootstrap player receives arena sword");
+        Check(equipped != null && equipped.loadout.axe == arenaTest.autoAxe, "bootstrap player receives arena axe");
+        Check(equipped != null && equipped.inputProvider is MeleeTestInput, "bootstrap player receives melee input");
+        Check(equipped != null && equipped.motorProvider == bootstrapController, "bootstrap player combat uses Engy's controller");
+        Check(bootstrapPlayer.GetComponent<LockOnSystemAdapter>().lockOnSystem == bootstrapLock, "bootstrap player combat uses existing lock-on");
+        Check(bootstrapPlayer.GetComponent<Health>() != null, "bootstrap player receives Michael's Health");
+        var bootstrapBridge = bootstrapPlayer.GetComponent<ControllerCombatBridge>();
+        Check(bootstrapBridge != null && bootstrapBridge.hurtboxes.Length == 1 &&
+              bootstrapBridge.hurtboxes[0].damageableSource == bootstrapPlayer.GetComponent<Health>(), "bootstrap player hurtbox wired to Health");
+        Check(ReferenceEquals(arenaTest.EquipSpawnedPlayer(bootstrapController), equipped), "equipping bootstrap player twice reuses combat");
+        Check(arenaTest.EquipSpawnedPlayer(null) == null, "equipping a missing player does nothing");
+#endif
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " melee arena checks, " + failures + " failures");
         return failures == 0 ? 0 : 1;
