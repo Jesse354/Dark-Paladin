@@ -61,6 +61,32 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 8. Bow: assign an arrow prefab with `ArrowProjectile` (placeholder). The pool of 16 is created in Awake.
 9. Attach the bow model to `Hand_Prop_L` with zero local position and identity local rotation, and add `BowStringRig` to the bow model root (see Bowstring below).
 
+## Melee test arena
+Run **Clanker Studios > Combat > Build Melee Test Arena** outside Play mode. This creates and opens `Assets/Combat/Scenes/MeleeTestArena.unity`, runs **Create Pipeline-Test Assets**, and saves a 16 × 16 m floor, a directional light, a fallback camera, three training dummies 3 m, 6 m and 9 m from the spawn, a blue guard dummy, and the F1 debug overlay.
+- The three training dummies and the guard dummy are instances of prefabs in `Assets/Combat/Prefabs/`. Each has Michael's `Health`, plus `TrainingDummy`, `Hurtbox`, `PoiseComponent` and `WeaknessProfileHolder` with a neutral `WeaknessProfile`. `TrainingDummy` implements Engy's `ILockOnTarget` and registers with `LockOnSystem`.
+- The guard dummy blocks frontal hits, raises its guard again after a stagger or guard break, and attacks a player who stands in front of it within 2.4 m. Its windup is 75 frames.
+- The pipeline-test weapon assets only contain sword light 1 and the axe heavy. The arena therefore also creates complete sword and axe weapons in `Assets/Combat/Data/MeleeArena/`: `Weapon_Sword_MeleeArena.asset` and `Weapon_Axe_MeleeArena.asset`.
+- Running the menu again reopens the same scene and reuses the same objects and assets. It keeps the paladin and other objects you added to the scene, but resets the generated arena objects to their default positions. It also restores the pipeline-test and arena attack values. Use a separate root object for the paladin rather than parenting him under the arena.
+- **This builder does not create the player character**, because the paladin depends on Engy's controller setup and the imported Humanoid model. Drag the paladin into the scene at **PLAYER SPAWN POINT - place paladin here, facing +Z** (0, 0, -5), facing +Z. Save the scene. If you press Play without a player, Engy's `ArenaBootstrap` creates a placeholder capsule at that spawn point, but that capsule has no combat components. Stop Play mode and add the real paladin.
+
+### Quick setup for an existing Humanoid player
+Select the paladin's root in the arena Hierarchy and run **Clanker Studios > Combat > Set Up Selected Humanoid for Melee Test**. The character needs an Animator with a valid Humanoid avatar. This adds or reuses the components listed below, assigns the arena weapons, connects the camera, turns off animation root motion, and moves the character to the spawn point. It does not change bow settings. Save the scene afterward. The action supports Undo.
+
+### Manual combat setup for an existing Humanoid player
+1. Use a root object whose origin is at the paladin's feet. It needs Engy's `ThirdPersonController`, a `CharacterController` (for a 1.85 m character: height 1.85, radius 0.35, center 0, 0.925, 0) and `LockOnSystem`. Assign the Humanoid Animator to the controller and turn off **Apply Root Motion** on the Animator.
+2. On that root add Michael's `Health`, and combat's `WeaponLoadout`, `PoiseComponent` (max poise 60, stagger 30), `HitboxController`, `LockOnSystemAdapter` and `CombatController`. Set `HitboxController.origin` to the root, `teamId` to 0 and `hurtboxMask` to Everything (the dummies use the Default layer).
+3. Assign `Assets/Combat/Data/MeleeArena/Weapon_Sword_MeleeArena` and `Weapon_Axe_MeleeArena` to `WeaponLoadout.sword` and `axe`. Set starting weapon to Sword, switch frames to 24 and swap-at frame to 10.
+4. Create a child named `PlayerHurtbox` at zero local position. Add a `CapsuleCollider` (trigger; height 1.85, radius 0.35, center 0, 0.925, 0) and a `Hurtbox`. Set the Hurtbox team to 0, `damageableSource` to the paladin's Health, `poise` to the paladin's PoiseComponent and `defender` to the paladin's CombatController. Leave `dodgeIFrameSource` empty.
+5. Add `MeleeTestInput` to the root. On `LockOnSystemAdapter`, assign the paladin's `LockOnSystem`. On `CombatController`, assign `loadout`, `hitbox`, `poise`, `lockOnProvider` (the adapter), `inputProvider` (the test input) and `motorProvider` (Engy's ThirdPersonController).
+6. Add `ControllerCombatBridge` last, assigning `controller`, `combat` and the player Hurtbox. Add Engy's `DodgeInvulnerabilityBridge`. `ControllerCombatBridge` forwards dodge i-frames to the Hurtbox, which ignores hits during those frames.
+7. Connect the camera: add Engy's `ThirdPersonCamera` to the fallback camera, or use an existing camera that has one, and set its target to the paladin and its lock-on to the paladin's LockOnSystem. Assign that camera to ThirdPersonController's camera field and to CombatController. LockOnSystem uses the camera tagged MainCamera unless ThirdPersonCamera assigns another one at startup.
+8. If the Animator uses an Animator Controller with the parameters listed below, add `CombatAnimatorBridge` and assign the Animator to it and to CombatController. Leave it off if there is no Animator Controller; switching and hit detection still work.
+9. Move the paladin to the spawn point, assign his CombatController to the `MeleeTestArena` root's Player field (optional; it is found automatically), and save.
+
+`MeleeTestInput` and `CombatDebugOverlay` are for editor and development builds. F1 toggles the overlay; F2 resets the dummies and refills the paladin's health. Parry uses **F** in the test input because Engy's controller uses **Q** for lock-on. See [docs/first-unity-session-combat.md](docs/first-unity-session-combat.md).
+
+Additional offline check for the editor builder, development builds and arena tests: `bash combat/.verify/build_arena.sh`.
+
 ## Pipeline-test assets
 Copy `combat/Editor/` (including its assembly definition) into the Unity project, for example `Assets/_Project/Scripts/Editor/Combat/`. Do not copy `combat/Tests/` into Unity; it is a standalone test.
 Use **Clanker Studios > Combat > Create Pipeline-Test Assets**. This creates six linked assets in `Assets/Combat/Data/`:

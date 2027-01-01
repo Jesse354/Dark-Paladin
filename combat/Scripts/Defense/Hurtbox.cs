@@ -53,6 +53,19 @@ namespace ClankerStudios.DarkPaladin.Combat
         bool _dodgeIFrames;
 
         public IDamageable Damageable => _damageable;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Read-only snapshot of the last non-ignored hit, for the development overlay.</summary>
+        public DebugHitDetails LastDebugHit { get; private set; }
+        float _debugDamage, _debugPoise, _debugWeakness, _debugPoiseWeakness;
+
+        void ApplyResolvedDamage(DamageInfo info)
+        {
+            _debugDamage += info.amount;
+            _damageable.TakeDamage(info);
+        }
+#else
+        void ApplyResolvedDamage(DamageInfo info) { _damageable.TakeDamage(info); }
+#endif
         public int TeamId => teamId;
         public bool DodgeIFramesActive => _dodgeIFrames;
 
@@ -117,9 +130,28 @@ namespace ClankerStudios.DarkPaladin.Combat
         /// <summary>Called by hitboxes and arrows. Returns what happened so the attacker can react.</summary>
         public HitOutcome ReceiveHit(in HitInfo hit)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            CombatState before = _localCombat != null ? _localCombat.State : CombatState.Idle;
+            float beforeFrame = _localCombat != null ? _localCombat.StateFrame : 0f;
+            _debugDamage = 0f;
+            _debugPoise = 0f;
+            _debugWeakness = _weakness != null ? _weakness.GetDamageMultiplier(hit.Weapon) : 1f;
+            _debugPoiseWeakness = _weakness != null ? _weakness.GetPoiseMultiplier(hit.Weapon) : 1f;
+#endif
             HitOutcome outcome = Resolve(hit);
             if (outcome != HitOutcome.Ignored)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                LastDebugHit = new DebugHitDetails
+                {
+                    Damage = _debugDamage,
+                    PoiseDamage = _debugPoise,
+                    WeaknessMultiplier = _debugWeakness,
+                    PoiseWeaknessMultiplier = _debugPoiseWeakness,
+                    DefenderState = before,
+                    DefenderFrame = beforeFrame
+                };
+#endif
                 HitResolved?.Invoke(this, hit, outcome);
                 AnyHitResolved?.Invoke(this, hit, outcome);
             }
@@ -169,7 +201,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                     {
                         DamageInfo chipHit = hit.Damage;
                         chipHit.amount = chip;
-                        _damageable.TakeDamage(chipHit);
+                        ApplyResolvedDamage(chipHit);
                     }
                     return HitOutcome.Blocked;
                 }
@@ -177,13 +209,20 @@ namespace ClankerStudios.DarkPaladin.Combat
 
             if (poise != null && poise.IsGuardBroken) amount *= poise.guardBrokenDamageMultiplier;
 
-            if (poise != null && !guardBroken) poise.ApplyPoiseDamage(hit.PoiseDamage * poiseMul, in hit);
+            if (poise != null && !guardBroken)
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if (hit.PoiseDamage * poiseMul > 0f && !poise.IsStaggered && !poise.IsGuardBroken)
+                    _debugPoise = hit.PoiseDamage * poiseMul;
+#endif
+                poise.ApplyPoiseDamage(hit.PoiseDamage * poiseMul, in hit);
+            }
 
             if (_damageable == null) return guardBroken ? HitOutcome.GuardBroken : HitOutcome.Damaged;
 
             DamageInfo applied = hit.Damage;
             applied.amount = amount;
-            _damageable.TakeDamage(applied);
+            ApplyResolvedDamage(applied);
             if (_damageable.IsDead) return HitOutcome.Killed;
             return guardBroken ? HitOutcome.GuardBroken : HitOutcome.Damaged;
         }
@@ -200,3 +239,19 @@ namespace ClankerStudios.DarkPaladin.Combat
         }
     }
 }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+namespace ClankerStudios.DarkPaladin.Combat
+{
+    public struct DebugHitDetails
+    {
+        /// <summary>Resolved damage sent to Health. Health may still ignore it, e.g. during invulnerability.</summary>
+        public float Damage;
+        public float PoiseDamage;
+        public float WeaknessMultiplier;
+        public float PoiseWeaknessMultiplier;
+        public CombatState DefenderState;
+        public float DefenderFrame;
+    }
+}
+#endif
