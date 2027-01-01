@@ -25,7 +25,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         public Transform bowRoot;
 
         [Header("Primary: skinned string")]
-        [Tooltip("Override for the nock bone. Empty = find the child named Bow_Nock. Its initial position is the string rest position.")]
+        [Tooltip("Override for the nock bone. Empty = find the child named Bow_Nock. Driven to defaultStringRestLocal at rest.")]
         [SerializeField] Transform bowNock;
 
         [Header("Fallback: placeholder line")]
@@ -35,11 +35,17 @@ namespace ClankerStudios.DarkPaladin.Combat
         public Transform topTip;
         [Tooltip("Empty = find Bow_Tip_Bottom.")]
         public Transform bottomTip;
-        [Tooltip("Optional rest position override. Empty = Bow_Nock initial position, or the midpoint of the limb tips.")]
+        [Tooltip("Optional rest position override. Empty = defaultStringRestLocal below.")]
         public Transform stringRest;
+        [Tooltip("Bow-root local resting string position. +X is the archer's side of the bow; -X points toward the target.")]
+        public Vector3 defaultStringRestLocal = new Vector3(CombatPresetValues.Bow.StringRestX, CombatPresetValues.Bow.StringRestY, CombatPresetValues.Bow.StringRestZ);
+        [Tooltip("Fallback top limb tip when Bow_Tip_Top is missing.")]
+        public Vector3 defaultTopTipLocal = new Vector3(CombatPresetValues.Bow.StringRestX, 0f, CombatPresetValues.Bow.TipHalfLength);
+        [Tooltip("Fallback bottom limb tip when Bow_Tip_Bottom is missing.")]
+        public Vector3 defaultBottomTipLocal = new Vector3(CombatPresetValues.Bow.StringRestX, 0f, -CombatPresetValues.Bow.TipHalfLength);
 
         [Header("Draw")]
-        [Tooltip("Right-hand string grip point. Empty = find Hand_Prop_R on the character.")]
+        [Tooltip("Right-hand string grip override. Empty = midpoint of Index_03_R and Middle_03_R, or Hand_Prop_R if those fingers are missing.")]
         public Transform stringGrip;
         [Tooltip("Maximum distance in metres from the string rest position to the drawn nock.")]
         [Min(0f)] public float maxDrawLength = 0.55f;
@@ -50,15 +56,17 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Header("Arrow visual")]
         [Tooltip("Separate visual arrow (not a pooled ArrowProjectile). Its pivot is the arrow's nock; local +Z points to the tip.")]
         public Transform arrowVisual;
-        [Tooltip("Point on the bow the visual arrow passes through. Empty = bow root.")]
+        [Tooltip("Point on the bow the visual arrow passes through. Empty = defaultArrowRestLocal.")]
         public Transform arrowRest;
+        [Tooltip("Bow-root local arrow rest: 3.5 cm to the archer's left of the riser.")]
+        public Vector3 defaultArrowRestLocal = new Vector3(CombatPresetValues.Bow.ArrowRestX, CombatPresetValues.Bow.ArrowRestY, CombatPresetValues.Bow.ArrowRestZ);
 
         enum StringState { Rest, Drawing, Releasing }
 
         Transform _root;
         Transform _nock;
-        Transform _nockParent;
-        Vector3 _nockRestLocal;
+        Transform _indexFinger;
+        Transform _middleFinger;
         BowController _subscribed;
         StringState _state;
         Vector3 _offsetLocal;      // current offset from rest, in bow-root space
@@ -79,23 +87,9 @@ namespace ClankerStudios.DarkPaladin.Combat
             _root = bowRoot != null ? bowRoot : transform;
 
             _nock = bowNock != null ? bowNock : FindDeep(_root, NockName);
-            if (_nock != null)
-            {
-                _nockParent = _nock.parent;
-                _nockRestLocal = _nockParent != null ? _nock.localPosition : _nock.position;
-            }
-
             if (bowController == null) bowController = GetComponentInParent<BowController>();
-            if (stringGrip == null)
-            {
-                Transform search = bowController != null ? bowController.transform : transform;
-                stringGrip = FindDeep(search, RightHandSocketName);
-                if (stringGrip == null)
-                {
-                    while (search.parent != null) search = search.parent;
-                    stringGrip = FindDeep(search, RightHandSocketName);
-                }
-            }
+            FindDrawHand(bowController != null ? bowController.transform : transform);
+            ApplyBowDefinition();
 
             if (_nock == null)
             {
@@ -135,10 +129,46 @@ namespace ClankerStudios.DarkPaladin.Combat
             Initialize();
             Unsubscribe();
             bowController = controller;
+            _indexFinger = null;
+            _middleFinger = null;
             if (stringGrip == null && controller != null)
-                stringGrip = FindDeep(controller.transform, RightHandSocketName);
+                FindDrawHand(controller.transform);
+            ApplyBowDefinition();
             if (isActiveAndEnabled) Subscribe();
             ResetToRest();
+        }
+
+        void FindDrawHand(Transform search)
+        {
+            if (stringGrip != null) return;
+            _indexFinger = FindDeep(search, CombatPresetValues.Bow.DrawIndexFinger);
+            _middleFinger = FindDeep(search, CombatPresetValues.Bow.DrawMiddleFinger);
+            if (_indexFinger != null && _middleFinger != null) return;
+
+            Transform top = search;
+            while (top.parent != null) top = top.parent;
+            if (top != search)
+            {
+                _indexFinger = FindDeep(top, CombatPresetValues.Bow.DrawIndexFinger);
+                _middleFinger = FindDeep(top, CombatPresetValues.Bow.DrawMiddleFinger);
+                if (_indexFinger != null && _middleFinger != null) return;
+            }
+            _indexFinger = null;
+            _middleFinger = null;
+            stringGrip = FindDeep(search, RightHandSocketName);
+            if (stringGrip == null && top != search)
+                stringGrip = FindDeep(top, RightHandSocketName);
+        }
+
+        /// <summary>Copies string and arrow geometry from the bound BowController's definition, if present.</summary>
+        void ApplyBowDefinition()
+        {
+            if (bowController == null || bowController.definition == null) return;
+            BowDefinition d = bowController.definition;
+            defaultStringRestLocal = d.stringRestLocal;
+            defaultArrowRestLocal = d.arrowRestLocal;
+            defaultTopTipLocal = d.topTipLocal;
+            defaultBottomTipLocal = d.bottomTipLocal;
         }
 
         void Subscribe()
@@ -236,17 +266,18 @@ namespace ClankerStudios.DarkPaladin.Combat
         Vector3 RestPosition()
         {
             if (stringRest != null) return stringRest.position;
-            if (_nock != null)
-                return _nockParent != null ? _nockParent.TransformPoint(_nockRestLocal) : _nockRestLocal;
-            if (topTip != null && bottomTip != null)
-                return (topTip.position + bottomTip.position) * 0.5f;
-            return _root.position;
+            return _root.TransformPoint(defaultStringRestLocal);
         }
 
         Vector3 DrawnOffset()
         {
-            if (stringGrip == null) return Vector3.zero;
-            Vector3 offset = stringGrip.position - RestPosition();
+            Vector3 grip;
+            if (stringGrip != null) grip = stringGrip.position;
+            else if (_indexFinger != null && _middleFinger != null)
+                grip = (_indexFinger.position + _middleFinger.position) * 0.5f;
+            else return Vector3.zero;
+
+            Vector3 offset = grip - RestPosition();
             float max = Mathf.Max(0f, maxDrawLength);
             float sqr = offset.sqrMagnitude;
             if (sqr > max * max && sqr > 0f)
@@ -261,11 +292,11 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 _nock.position = nockPosition;
             }
-            else if (fallbackLine != null && topTip != null && bottomTip != null)
+            else if (fallbackLine != null)
             {
-                fallbackLine.SetPosition(0, topTip.position);
+                fallbackLine.SetPosition(0, topTip != null ? topTip.position : _root.TransformPoint(defaultTopTipLocal));
                 fallbackLine.SetPosition(1, nockPosition);
-                fallbackLine.SetPosition(2, bottomTip.position);
+                fallbackLine.SetPosition(2, bottomTip != null ? bottomTip.position : _root.TransformPoint(defaultBottomTipLocal));
             }
         }
 
@@ -274,8 +305,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (arrowVisual == null) return;
             Vector3 nockPosition = RestPosition() + _root.TransformVector(_offsetLocal);
             arrowVisual.position = nockPosition;
-            Transform target = arrowRest != null ? arrowRest : _root;
-            Vector3 dir = target.position - nockPosition;
+            Vector3 target = arrowRest != null ? arrowRest.position : _root.TransformPoint(defaultArrowRestLocal);
+            Vector3 dir = target - nockPosition;
             if (dir.sqrMagnitude > 0.000001f)
             {
                 arrowVisual.rotation = Quaternion.LookRotation(dir);

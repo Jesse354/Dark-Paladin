@@ -35,6 +35,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Riposte used by Light during the riposte window after a perfect parry.")]
         public AttackDefinition riposte;
 
+        [Tooltip("Bow only: the BowDefinition asset. Also assign it to WeaponLoadout.bow and BowController.definition.")]
+        public BowDefinition bowDefinition;
+
         [Header("Parry (frames at 60 fps)")]
         public bool canParry = true;
         public int parryStartupFrames = 3;
@@ -52,6 +55,19 @@ namespace ClankerStudios.DarkPaladin.Combat
         public string handSocket = "Hand_Prop_R";
         [Tooltip("Socket used while the weapon is stowed/dismissed, if shown. Spine_Back_Prop, Hip_L_Prop or Hip_R_Prop.")]
         public string stowedSocket = "Spine_Back_Prop";
+
+        [Tooltip("Local position of the weapon model when parented directly to handSocket.")]
+        public Vector3 handSocketLocalPosition = Vector3.zero;
+        [Tooltip("Local Euler rotation of the weapon model when parented directly to handSocket. Identity for all pipeline-test weapons, including the bow.")]
+        public Vector3 handSocketLocalEulerAngles = Vector3.zero;
+
+        public void AttachToHandSocket(Transform weaponModel, Transform socket)
+        {
+            if (weaponModel == null || socket == null) return;
+            weaponModel.SetParent(socket, false);
+            weaponModel.localPosition = handSocketLocalPosition;
+            weaponModel.localRotation = Quaternion.Euler(handSocketLocalEulerAngles);
+        }
 
         [Header("Handling")]
         [Tooltip("Locomotion scale while attacking (startup/active).")]

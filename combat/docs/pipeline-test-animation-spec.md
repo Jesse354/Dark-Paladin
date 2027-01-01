@@ -268,7 +268,9 @@ Full sequence with no hold: **94 frames**, of which draw + release + follow-thro
 
 **Anchor point:** the right index fingertip touches the **corner of the mouth, at the right lower edge of the great helm / just above the gorget**, on the right side of the face. Parent `IK_BowAnchor` to **`Head`**. **Accepted anchor (Jan 1, 2027): (+0.115, 1.565, +0.03)** in character space while aiming, as delivered by Epsilon in art commit `99df3f7`. It replaces the earlier approximation (+0.10, 1.57, +0.00) and keeps the gauntlet from clipping into the helm. Re-check that clearance on the rebuilt mesh. At frame 48 of the draw, the string, arrow nock and anchor coincide. Use only this anchor for every full draw.
 
-The right arm from shoulder to wrist is about 0.56 m (0.30 + 0.26 m), so check both hands can reach their targets without locking or stretching. Set `BowController.arrowSpawn` to a child at the bow's arrow rest, derived from `Hand_Prop_L`, so the spawned arrow matches the visual one.
+The right arm from shoulder to wrist is about 0.56 m (0.30 + 0.26 m), so check both hands can reach their targets without locking or stretching. Set `BowController.arrowSpawn` to a child at the bow's arrow rest, (0, −0.035, 0) m local to `Hand_Prop_L`, so the spawned arrow matches the visual one.
+
+**Bow attachment (art commit `bcb9934`, Jan 1, 2027):** the backwards bow came from the baked left-hand animation, which Epsilon corrected. The rig is unchanged. Attach the bow to `Hand_Prop_L` with identity local rotation; do not add a 180° rotation. The upper limb is socket +Z, the target direction is −X, and the string rest is at (+0.17, 0, 0) m. The arrow rest is at (0, −0.035, 0) m, 3.5 cm to the archer's left of the riser. The nock contact point is the midpoint of `Index_03_R` and `Middle_03_R`. These values are set by the pipeline-test presets and are the defaults of `BowStringRig`.
 
 | Clip frame | Pose | Description | Planted feet | Hip / chest yaw | Weight L/R |
 |---|---|---|---|---|---|
