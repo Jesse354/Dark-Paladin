@@ -266,7 +266,7 @@ Full sequence with no hold: **94 frames**, of which draw + release + follow-thro
 | `Bow_StringNock` | drives `IK_StringHand` | Child transform on the bow. At rest it is about 0.17 m behind the grip, toward the paladin: **(−0.03, 1.55, +0.45)**. Move it linearly toward the anchor by `BowDraw`: `string = lerp(rest, anchor, BowDraw)`. The arrow nock follows this point; the arrow runs from here past the bow hand toward the target. |
 | `IK_StringHand` | `UpperArm_R → LowerArm_R → Hand_R` | Right index, middle and ring fingers hook the string. Offset the wrist target so the **fingertips/hook**, not the wrist, meet `Bow_StringNock`. `Hand_Prop_R` is roughly 5 cm beyond `Hand_R`. Elbow hint: behind and slightly outside the right shoulder, about **(+0.55, 1.55, −0.30)**, keeping the right elbow near arrow height. |
 
-**Anchor point:** the right index fingertip touches the **corner of the mouth, at the right lower edge of the great helm / just above the gorget**, on the right side of the face. Parent `IK_BowAnchor` to **`Head`**. Approximate character-space position while aiming: **(+0.10, 1.57, +0.00)**. Set the actual offset once on the rig so the gauntlet touches the helm edge without entering it. At frame 48 of the draw, the string, arrow nock and anchor coincide. Use only this anchor for every full draw.
+**Anchor point:** the right index fingertip touches the **corner of the mouth, at the right lower edge of the great helm / just above the gorget**, on the right side of the face. Parent `IK_BowAnchor` to **`Head`**. **Accepted anchor (Jan 1, 2027): (+0.115, 1.565, +0.03)** in character space while aiming, as delivered by Epsilon in art commit `99df3f7`. It replaces the earlier approximation (+0.10, 1.57, +0.00) and keeps the gauntlet from clipping into the helm. Re-check that clearance on the rebuilt mesh. At frame 48 of the draw, the string, arrow nock and anchor coincide. Use only this anchor for every full draw.
 
 The right arm from shoulder to wrist is about 0.56 m (0.30 + 0.26 m), so check both hands can reach their targets without locking or stretching. Set `BowController.arrowSpawn` to a child at the bow's arrow rest, derived from `Hand_Prop_L`, so the spawned arrow matches the visual one.
 
@@ -339,7 +339,7 @@ On frames 0–1 the push-off foot is in contact for less than one frame. Key bot
 | Direction | Push-off | Low braced travel (frames 3–9) | Planting | Hip / chest yaw at frame 4 | Weapon |
 |---|---|---|---|---|---|
 | `Dash_F` (0, +1) | Right foot pushes backward | Lean forward 25–30°; left leg leads | Left at 13, right at 14 | +5° / +15° | Held in front-right, +55° |
-| `Dash_B` (0, −1) | Left front foot pushes against the floor to drive the body backward | Torso stays upright to slightly back (10°), hips about 0.81 m; right leg reaches backward, left leg follows close to the floor | Right at 13, left at 14 | +20° / +30° | Sword brought slightly forward, point toward target, +30°, to cover the front |
+| `Dash_B` (0, −1) | Left front foot pushes against the floor to drive the body backward | Torso stays upright to slightly back (10°), hips about 0.81 m; right leg reaches backward, left leg follows close to the floor. **Accepted:** lower the hips to **0.79 m at frame 13** so the right foot reaches its braking plant | Right at 13, left at 14 | +20° / +30° | Sword brought slightly forward, point toward target, +30°, to cover the front |
 | `Dash_L` (−1, 0) | Right foot pushes to drive the body left | Hips drop to 0.80 m; torso leans 20° to the left. Left leg leads sideways, right leg extends; **legs never cross** | Left at 13, right at 14 | +10° / +25° | Sword stays on the right side, +65°, clear of the surcoat |
 | `Dash_R` (+1, 0) | Left foot pushes to drive the body right | Hips drop to 0.80 m; torso leans 20° to the right. Right leg leads sideways, left leg extends; **legs never cross** | Right at 13, left at 14 | +25° / +40° | Sword held higher and closer to the centre, +80°, so it does not swing into the side or cloak |
 
@@ -385,6 +385,8 @@ Set up an **Additive** layer with an upper-body avatar mask: Spine, Chest, Upper
 - **Animator:** trigger **`HitTrigger`**, with **`HitDirection` = 0** (front; other values are 1 back, 2 left, 3 right). These are set by `CombatController.NotifyHitReaction` → `CombatAnimatorBridge.PlayHitReaction`. No combat code currently calls `NotifyHitReaction` automatically, so wire `Hurtbox.HitResolved` for non-staggering paladin hits, or fire the trigger manually in the test. While aiming the bow, reduce this layer's weight so the string hand stays near the string, or let bow IK override the arms.
 
 ---
+
+Delivery note (Jan 1, 2027): reviewed the 14 clips in art commit `99df3f7`. Frame counts and foot plants match this spec. In Unity, the string and the visual arrow during the draw are driven by `BowStringRig`: `Bow_Nock` for the skinned bow, or a LineRenderer using `Bow_Tip_Top` and `Bow_Tip_Bottom` for a placeholder bow.
 
 ## Checklist: verify in Unity
 - [ ] **Setup:** import on the Humanoid avatar; `Root` unmapped; 66-bone `Humanoid_Rig`; Apply Root Motion off; each clip's length matches this spec at 60 fps. Confirm the test `AttackDefinition` assets use the values in the timing table.
