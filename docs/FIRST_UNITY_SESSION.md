@@ -48,11 +48,29 @@ Branch: `engy/integrate-unity-project` (all team code in one Unity project).
 
 **If something is off:** Send a screenshot of the debug display, the keys you pressed, the dummy you hit, and the first red errors from **Window > General > Console**. Mention any missed hits, hits from too far away, sliding, or weapons pointing the wrong way.
 
+## Enemies
+
+14. Stop Play mode if it is running. Choose **Clanker Studios > AI > Build Enemy Test Arena**. This opens **Assets/_Project/AI/Scenes/EnemyTestArena.unity**. Check **Window > General > Console** for red errors.
+15. Optional: drag a player into the Hierarchy and save. Run the same menu again. There should still be only one arena, and your player should stay where you left it.
+16. Press **Play** and click the Game window. You should see two red swordsmen, one blue shield cultist, and one green archer on the raised ledge about 20 m away. The display in the upper-right corner should say **NavMesh**. **F2** hides or shows this enemy display in this arena. The controls are the same as in the combat test above.
+17. Without pressing Q, wait for an enemy to notice you. The camera should lock on to an enemy by itself. The display should say **Lock-on notified of combat start: yes**.
+18. Record a short clip of the fight and check it against the visual review checklist (`qa/visual-review-checklist.md`):
+    - [ ] Each enemy flashes clearly before attacking, including the distant archer, when viewed from the normal gameplay camera.
+    - [ ] The pale marker on each enemy points toward your character when the enemy strikes.
+    - [ ] Arrows start at the bow on the archer's left side and fly point-first toward you. An arrow you don't dodge hurts you. Dodging with **Left Ctrl** at the right time avoids it.
+    - [ ] Lead the enemies near the walls and the ledge. Enemies and arrows don't pass through walls, and the archer stays on its ledge.
+    - [ ] Only one melee enemy and one ranged enemy attack at the same time. The F2 display shows who is attacking.
+    - [ ] Parry an attack with **F**, or stagger an enemy with the axe (**2**, right mouse). The enemy stops attacking and you get a chance to hit back. Hit the archer while it is flashing; it should stop its shot.
+19. While an enemy is flashing or an arrow is flying, press **F3**. Flashes and arrows should disappear, and all four enemies should return to their starting positions with full health. Kill one enemy and press **F3** again; it should reappear.
+20. Write down your name, the date and time (MT), and the name of the clip you checked, along with anything that looked wrong.
+
+Sign-off: Reviewer / date (MT) / commit / clip checked / any failed item and notes.
+
 ## Paladin model (optional for now)
 
-14. The final paladin mesh arrives on Epsilon's art branch, so you can skip this step if it is not in the project yet.
-15. Find the paladin FBX in the Project window and select it. In the Inspector open **Rig**, set **Animation Type** to **Humanoid**, click **Apply**, then **Configure...**.
-16. Check the mapping: the body bones should be filled in and shown in green. The 66-bone rig's `Root` bone stays unmapped. Click **Done**.
+21. The final paladin mesh arrives on Epsilon's art branch, so you can skip this step if it is not in the project yet.
+22. Find the paladin FBX in the Project window and select it. In the Inspector open **Rig**, set **Animation Type** to **Humanoid**, click **Apply**, then **Configure...**.
+23. Check the mapping: the body bones should be filled in and shown in green. The 66-bone rig's `Root` bone stays unmapped. Click **Done**.
 
 ## What to send back
 

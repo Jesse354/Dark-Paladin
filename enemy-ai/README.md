@@ -37,7 +37,7 @@ Jesse's own enemy types and weaknesses replace the example configs.
 | `Contracts/AIContracts.cs` | Small AI-side interfaces only. Shared types are referenced, not redefined. |
 
 ## Behaviour
-- **Perception** runs on a timer (`perceptionInterval`, default 0.15 s): range, cone, proximity sense, line of sight via `Physics.Linecast` (exclude the target's own layer from `sightBlockers`).
+- **Perception** runs on a timer (`perceptionInterval`, default 0.15 s): range, cone, proximity sense, line of sight via a ray that, by default (`ignoreCharacterSightBlockers`), ignores the enemy itself, the target and other enemies, while walls still block sight.
 - **Alert propagation**: an enemy that spots the target or is hit alerts registered allies within `alertAllyRadius` (optionally requiring line of sight).
 - **Engage**: closes to the preferred band, backs off if too close, strafes while waiting for a token, holds a wider ring (`waitingRingMultiplier`).
 - **Attack**: asks the coordinator for a token; may be granted with a start delay. Telegraph -> active -> recovery via `AttackPhaseTimer`.
@@ -95,6 +95,14 @@ Several spawners sharing one EncounterZone clear it only when all of them are cl
 - Each Alert -> Engage transition calls `LockOnSystem.NotifyCombatStarted` once, passing the enemy's `EnemyLockOnTarget`. The enemy prefab must include that component.
 - Melee telegraphs should be at least 0.4 s. Default is 0.6 s; the shortest example melee windup is the swordsman cut at 0.55 s.
 - Optional per-attack `lateTracking` (default off) keeps turning toward the target for the first part of the active phase (`lateTrackingDuration`, default 0.1 s). It is a tuning lever that depends on the final dash i-frame window.
+
+## Enemy test arena
+Builder: `Assets/_Project/Scripts/Editor/AI/`. Runtime arena and overlay: `Assets/_Project/Scripts/AI/Testing/`. Tests: `Assets/_Project/Tests/EditMode/AI/`.
+Choose **Clanker Studios > AI > Build Enemy Test Arena**. Generated scene: `Assets/_Project/AI/Scenes/EnemyTestArena.unity`; data and placeholder prefabs: `Assets/_Project/AI/Data/`.
+Rebuilding reuses the scene and keeps an existing player and PlayerSpawnPoint. Existing enemy data assets keep their tuning.
+NavMeshSurface is accessed through reflection; without AI Navigation the enemies move in straight lines.
+F2 toggles the development overlay and F3 restores the encounter. The generated scene has no CheckpointManager, so F3 restores the spawner directly unless one is added.
+See the Enemies section of `docs/FIRST_UNITY_SESSION.md`. Enemy values and visuals are proposals/placeholders pending Jesse's approval.
 
 ## Compile check and tests
 See `Stubs/README.md`. Local stubs only; never import Stubs into Unity. Tests: `Tests/EditMode/`.

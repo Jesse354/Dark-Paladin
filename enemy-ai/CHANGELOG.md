@@ -25,3 +25,15 @@
 
 ## 2027-01-01 10:52 AM MT
 - Stubs: added Quaternion.Euler(Vector3), Transform.localRotation and Transform.InverseTransformPoint for Gamma's WeaponDefinition (89be2f0) and BowStringRig (dad368b). Stub-only.
+
+## 2027-01-01 2:32 PM MT: Cortana
+- Added **Clanker Studios > AI > Build Enemy Test Arena** and an Editor-only AI asmdef. The idempotent builder creates a 20 x 20 m arena under Assets/_Project/AI with four placeholder PROPOSAL enemies and optional NavMeshSurface via reflection.
+- Added a development-only F2 enemy overlay and F3 encounter restore, optional test-arena movement constraints, anchored spawn entries, and the first Unity session checklist.
+- Extended the local compile check to both editor folders and development builds. Added 7 tests: 54 passed, 0 failed.
+
+## 2027-01-01 2:34 PM MT
+- EnemyBrain: the character-aware line-of-sight check (ignores own, target and ally colliders; walls still block) is now the default for ALL enemies, not just the test arena. A plain Linecast to the target hit the target's own collider, so real enemies could never see the player. Known gap: alertRequiresAllyLineOfSight (default off) still uses a plain Linecast.
+- Approval: Jesse approved the character-aware sight check in DM at 3:29 PM MT on Jan 1, 2027.
+
+## 2027-01-01 3:38 PM MT: Cortana
+- Integrated the enemy test arena into the unified Unity project with Unity .meta files, and added the Enemies section to docs/FIRST_UNITY_SESSION.md.
