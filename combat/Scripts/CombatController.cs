@@ -33,7 +33,7 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         [Header("Dodge (input, movement and i-frames owned by Engy's ThirdPersonController)")]
         [Tooltip("Fallback length of the Dodge state, used only if ControllerCombatBridge is not reporting the controller's dodge state.")]
-        public int dodgeFallbackFrames = 24;
+        public int dodgeFallbackFrames = 15;
 
         [Header("Input buffering")]
         public int bufferFrames = 12;

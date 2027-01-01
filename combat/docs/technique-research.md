@@ -14,7 +14,7 @@ Reach numbers used throughout (team coordination, Dec 31):
 | Axe horizontal sweep arc | ~150° |
 | Bow effective range | 35 m |
 | Bow max range | 60 m |
-| Dodge (dash) travel | 3.0 m |
+| Dodge (dash) travel | 3.0 m in 0.25 s (15 frames), starting at 16 m/s; owned by Engy |
 | Recommended melee arena | at least 12 × 12 m for 3–4 enemies |
 
 All frame counts are at 60 fps (1 frame ≈ 16.7 ms). "Startup" is from input to the first active hit frame, "active" is when the hitbox can hit, "recovery" is from the last active frame until the paladin can act freely again.
@@ -175,7 +175,7 @@ Partial draws: releasing before ~30% draw (0.24 s) cancels the shot (no arrow). 
 In sword traditions, a parry is usually an active movement of the blade that displaces the incoming attack, often combined with a step, and it flows straight into a counter. For the game: a short startup where the sword comes across to meet the attack, a brief active window, and recovery if nothing is caught. A **perfect parry** is the early part of the window: it deflects the attack and opens a riposte, and against a shield it can stagger the attacker. The axe can parry too, but with a later, shorter window (haft parry). The bow cannot parry.
 
 ### Dodge (dash)
-Real fighters avoid attacks mostly by stepping off the line (triangle step, side step). **Locked:** the paladin's dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: an immediate burst, a short 3 m travel and a quick recovery.
+Real fighters avoid attacks mostly by stepping off the line (triangle step, side step). **Locked:** the paladin's dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: an immediate burst, a short 3 m travel and a quick recovery. **Final values, owned by Engy:** **0.25 s (15 frames)**, **3.0 m** at **16 m/s** initial speed; **i-frames 0.03–0.18 s** (frames ~2–11); the last 0.07 s of the dash and the plant are vulnerable; **cooldown 0.35 s**.
 
 ### Lock-on
 Lock-on keeps the paladin facing one enemy so strafing footwork, guards and directional dashes make sense. It should be a soft constraint: the body faces the target, attacks track slightly during startup. **Locked:** lock-on auto-engages when combat starts, and switching target picks the enemy closest to the camera's look direction (Engy's `LockOnSystem`).

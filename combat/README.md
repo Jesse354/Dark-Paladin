@@ -13,7 +13,7 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 ## Locked combat feel (Jesse, Dec 31, 11:23 PM MT)
 - No resource meter. Attacks are limited by recovery frames, and repeated dodges by the dodge cooldown.
 - Lock-on auto-engages when combat starts. Switch target picks the enemy closest to the camera's look direction. Engy implements both in `LockOnSystem`; combat only reads the current target.
-- Dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: fast start, quick recovery. Engy owns movement and i-frames. Values relayed at 11:23 PM MT: 0.4 s, 3.0 m, i-frames 0.05–0.25 s. Engy's later source uses 0.25 s for the same 3.0 m and the same i-frames; see the design doc.
+- Dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: fast start, quick recovery. **Engy owns** the final values (movement, i-frames and cooldown; engy-unity `3be10b7`): **0.25 s (15 frames)**, **3.0 m** at **16 m/s** initial speed; **i-frames 0.03–0.18 s** (frames ~2–11); the last 0.07 s of the dash and the plant are vulnerable; **cooldown 0.35 s**.
 - Full bow draw: **0.8 s (48 frames at 60 fps)**. Set existing `BowDefinition` assets to `fullDrawFrames = 48`, because saved assets keep their previously serialized values.
 
 ## Ownership boundaries
@@ -97,7 +97,7 @@ Placeholder and final Animator Controllers must use these names.
 | `AttackPhase` | Int | 0 startup, 1 active, 2 recovery |
 | `ParryTrigger` | Trigger | parry started |
 | `ParrySuccessTrigger` | Trigger | parry connected |
-| `Dash` | Trigger | Dodge dash started (renamed from `DodgeTrigger`). `CombatAnimatorBridge.PlayDash(Vector2)` fires it. |
+| `Dash` | Trigger | Dodge dash started (renamed from `DodgeTrigger`). Engy's `ThirdPersonController` fires it when a dash starts; `CombatAnimatorBridge.PlayDash(Vector2)` can also fire it. |
 | `DashX`, `DashY` | Float | Dash direction in character space (renamed from `DodgeX`, `DodgeY`). |
 | `StaggerTrigger` | Trigger | stagger or guard break |
 | `GuardBroken` | Bool | guard-broken state |
@@ -109,7 +109,7 @@ Placeholder and final Animator Controllers must use these names.
 | `WeaponSwitchTrigger` | Trigger | switch started |
 | `IsLockedOn` | Bool | locked on |
 
-The dodge animation is a **dash** (locked): a quick, short, inhumanly fast burst in the movement direction through divine augmentation, with a fast start and a quick recovery. Engy's `ThirdPersonController` currently triggers its own `Dodge` animator trigger. Use one driver: that trigger, `Dash`, or a transition on `CombatState` = 7. Combat does not fire `Dash` automatically: the animator can switch on `CombatState` = 7, which combat sets whenever the controller starts a dash. Engy can change his own controller trigger to `Dash` so a single name drives the animation.
+The dodge animation is a **dash** (locked): a quick, short, inhumanly fast burst in the movement direction through divine augmentation, with a fast start and a quick recovery. Animator rename request: Engy's `Dodge` trigger becomes `Dash`, with `DashX`/`DashY` for direction. Engy's current `ThirdPersonController` already uses these names. Use Engy's controller as the single driver, or a transition on `CombatState` = 7. Combat does not fire `Dash` automatically.
 
 Root motion: attack clips should carry root motion; Engy's controller applies it. Combat also sends a data-driven fallback distance (`AttackDefinition.rootMotionDistance`) through `ICombatMotor.ApplyCombatMotion` spread over startup + active. Use one or the other, not both, once clips exist.
 

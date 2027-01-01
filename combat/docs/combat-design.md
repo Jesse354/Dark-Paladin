@@ -20,7 +20,7 @@ Companion docs: [technique-research.md](technique-research.md), [../README.md](.
 | Bound axe (long haft) reach | ~2.6 m |
 | Axe horizontal sweep | ~150° |
 | Bow effective / max range | 35 m / 60 m |
-| Dodge (dash) travel | 3.0 m in 0.4 s |
+| Dodge (dash) travel | 3.0 m in 0.25 s (15 frames), starting at 16 m/s; owned by Engy |
 | Melee arena size | at least 12 × 12 m for 3–4 enemies |
 
 ## 3. Controls (proposal; maps to `ICombatInput`)
@@ -82,7 +82,7 @@ Damage numbers assume a cultist has about 60 health (placeholder until Michael's
 ## 6. Limiting repeated actions (locked)
 There is no resource meter for basic combat. Repeated actions are limited by commitment and cooldowns:
 - Every attack has startup and recovery frames; most of that time cannot be cancelled.
-- Dash: cooldown after each dash ends (Engy's controller, currently 0.35 s), so dashes can't be chained forever.
+- Dash: **0.35 s cooldown** after each dash ends (owned by Engy's controller), so dashes can't be chained forever.
 - Bow full-draw hold: free for **4 s**, then aim sway grows (cosmetic), no forced release.
 - Parry: whiffed parry has 20 frames recovery.
 
@@ -102,11 +102,11 @@ There is no resource meter for basic combat. Repeated actions are limited by com
 
 ## 8. Dodge (dash, locked)
 - The dodge is a quick, short, inhumanly fast **dash** in the movement direction, made possible by divine augmentation: an immediate burst at full speed that decelerates, followed by a quick recovery.
-- Values owned by Engy's `ThirdPersonController`, as relayed at 11:23 PM MT: **3.0 m** over **0.4 s (24 frames)**.
-- Integration note: after that, Engy's source changed to a **0.25 s (15 frame)** dash, still **3.0 m**, starting at 16 m/s and easing down to 50%. Combat follows the controller's actual dodge state when `ControllerCombatBridge` is present; only the fallback duration (`CombatController.dodgeFallbackFrames`) is 24 frames.
-- **i-frames: 0.05–0.25 s** (frames 3–15). Frames 0–2 are vulnerable.
+- **Final values, owned by Engy's `ThirdPersonController`** (engy-unity `3be10b7`): **3.0 m** over **0.25 s (15 frames)**, starting at **16 m/s** and easing down to 50%. Cooldown **0.35 s**.
+- Combat follows the controller's actual dodge state when `ControllerCombatBridge` is present. The fallback duration, `CombatController.dodgeFallbackFrames`, defaults to 15 frames.
+- **i-frames: 0.03–0.18 s** (frames ~2–11). The start of the dash (0–0.03 s) is vulnerable, as are **the last 0.07 s (0.18–0.25 s) and the plant**, so panic dashes can be punished.
 - With no movement input, Engy's controller chooses the fallback direction.
-- Animation: Animator trigger `Dash`, with `DashX`/`DashY` for direction, or `CombatState` = 7. The pose launches straight into the burst, holds a low forward-leaning body through it, and plants into a short recovery.
+- Animation: Animator trigger `Dash`, with `DashX`/`DashY` for direction, or `CombatState` = 7. Animator rename request: Engy's `Dodge` trigger becomes `Dash`; Engy's current controller already uses `Dash`, `DashX` and `DashY`. The pose launches straight into the burst, holds a low forward-leaning body through it, and plants into a short recovery.
 - Dodge cancels attack recovery from 50%, and bow aim at any time (cancels the shot).
 - Engy's `ThirdPersonController` is the only reader of the dodge button and owns dodge movement and i-frames. Its i-frame begin/end events drive Michael's `Health.BeginInvulnerable()`/`EndInvulnerable()`. Combat does not set i-frames. `ControllerCombatBridge` forwards those events to the paladin's hurtboxes, which skip parry/poise resolution while dodging.
 - `CombatController.CanDodge()` is the controller's `CanDodgeGate`: false during attack startup, active frames and recovery before `AttackDefinition.dodgeCancelStart`; true afterwards and when idle or aiming the bow. It also stays false during parry startup/active and the first half of parry recovery, and during stagger, guard break, weapon switch, an ability lock or a disabled/cutscene state.
