@@ -360,7 +360,7 @@ public static class MeleeArenaTests
         var legacyReused = reuseArena.EnsureSceneSpawn(new[] { legacyGo }, "PlayerSpawnPoint", "legacy spawn", out spawnCount);
         Check(ReferenceEquals(legacyReused, legacyPoint) && legacyGo.name == "PlayerSpawnPoint", "legacy spawn marker migrated to PlayerSpawnPoint");
 
-        string builderSource = File.ReadAllText(Path.Combine(root, "combat/Editor/MeleeTestArenaBuilder.cs"));
+        string builderSource = File.ReadAllText(Path.Combine(root, "engy-unity/Assets/_Project/Scripts/Editor/Combat/MeleeTestArenaBuilder.cs"));
         Check(builderSource.Contains("arena.EnsureSceneSpawn(scene.GetRootGameObjects()"), "builder searches the whole scene for a spawn");
         Check(!builderSource.Contains("Marker\", new Color"), "builder no longer creates custom spawn marker material");
 
