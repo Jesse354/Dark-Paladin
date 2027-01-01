@@ -1,0 +1,34 @@
+name: Offline checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  offline-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Install Mono (mcs and mono)
+        run: sudo apt-get update && sudo apt-get install -y mono-mcs mono-runtime
+
+      - name: Shared compile and logic checks (expect 47 passed)
+        run: bash enemy-ai/Stubs/run-checks.sh
+
+      - name: Engy controller logic checks (expect 66 passed)
+        working-directory: engy-unity
+        run: |
+          set -euo pipefail
+          mkdir -p tools/logic-check/bin
+          OWN_SCRIPTS="Assets/_Project/Scripts/Abilities Assets/_Project/Scripts/Camera Assets/_Project/Scripts/Core Assets/_Project/Scripts/Player Assets/_Project/Scripts/Editor/BuildWindows.cs Assets/_Project/Scripts/Editor/OpeningCardTextureImport.cs Assets/_Project/Scripts/Combat/DummyLockOnTarget.cs Assets/_Project/Scripts/Combat/ILockOnTarget.cs Assets/_Project/Scripts/Combat/LockOnMath.cs Assets/_Project/Scripts/Combat/LockOnSystem.cs"
+          mcs -langversion:7.2 -target:library -out:tools/logic-check/bin/game.dll \
+            tools/stubs/UnityStubs.cs tools/stubs/ICombatMotorMirror.cs tools/stubs/CompressionStubs.cs \
+            $(find $OWN_SCRIPTS -name '*.cs' | sort)
+          mcs -langversion:7.2 -out:tools/logic-check/bin/tests.exe \
+            tools/stubs/UnityStubs.cs tools/stubs/ICombatMotorMirror.cs tools/stubs/CompressionStubs.cs \
+            tools/tests/LogicTests.cs $(find $OWN_SCRIPTS -name '*.cs' | sort)
+          mono tools/logic-check/bin/tests.exe

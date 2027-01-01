@@ -16,3 +16,5 @@ PlayerSettings:
   defaultScreenHeight: 1080
   fullscreenMode: 1
   runInBackground: 1
+  scriptingDefineSymbols:
+    Standalone: DP_CORE_HEALTH

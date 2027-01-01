@@ -72,7 +72,7 @@ This project does **not** define `Health`, `IDamageable` or `DamageInfo`.
 
 `DodgeInvulnerabilityBridge` subscribes to `DodgeIFramesBegan` / `DodgeIFramesEnded` and calls `BeginInvulnerable()` / `EndInvulnerable()` on an `IInvulnerabilityReceiver`. That small interface is defined here so the project compiles before Michael's Health lands. End is always sent if begin was sent, including when the dodge is cancelled or the controller or bridge is disabled or destroyed.
 
-Define `DP_CORE_HEALTH` only after Health exists in `ClankerStudios.DarkPaladin.Core` with parameterless `BeginInvulnerable()` and `EndInvulnerable()`. As of this writing, Michael's draft Health lives in `DarkPaladin.Level` and `BeginInvulnerable(float seconds)` takes a duration. Do not enable the define until the signatures match, or add an adapter that implements `IInvulnerabilityReceiver`.
+`DP_CORE_HEALTH` is defined for Standalone in `ProjectSettings.asset`. Michael's `Health` (`ClankerStudios.DarkPaladin.Level`) has parameterless `BeginInvulnerable()` and `EndInvulnerable()`, and the adapter in `DodgeInvulnerabilityBridge.cs` calls them, so dash i-frames reach Health directly.
 
 ### Combat motor (Gamma)
 
@@ -114,15 +114,31 @@ Category splits of a built player are estimates. Unity packs meshes, textures, l
 
 ## Offline verification
 
+Since the integration branch, `Assets/` also holds the combat, level, AI and narrative scripts and the EditMode tests. This check covers only this project's own controller, camera, lock-on and editor scripts, compiled against `tools/stubs/`. The moved teammate code is compiled by the shared check, `bash enemy-ai/Stubs/run-checks.sh` from the repository root (47 tests).
+
 ```bash
+OWN_SCRIPTS="Assets/_Project/Scripts/Abilities Assets/_Project/Scripts/Camera Assets/_Project/Scripts/Core Assets/_Project/Scripts/Player Assets/_Project/Scripts/Editor/BuildWindows.cs Assets/_Project/Scripts/Editor/OpeningCardTextureImport.cs Assets/_Project/Scripts/Combat/DummyLockOnTarget.cs Assets/_Project/Scripts/Combat/ILockOnTarget.cs Assets/_Project/Scripts/Combat/LockOnMath.cs Assets/_Project/Scripts/Combat/LockOnSystem.cs"
+
 mcs -langversion:7.2 -target:library -out:tools/logic-check/bin/game.dll \
   tools/stubs/UnityStubs.cs tools/stubs/ICombatMotorMirror.cs tools/stubs/CompressionStubs.cs \
-  $(find Assets -name '*.cs' | sort)
+  $(find $OWN_SCRIPTS -name '*.cs' | sort)
 
 mcs -langversion:7.2 -out:tools/logic-check/bin/tests.exe \
   tools/stubs/UnityStubs.cs tools/stubs/ICombatMotorMirror.cs tools/stubs/CompressionStubs.cs \
-  tools/tests/LogicTests.cs $(find Assets -name '*.cs' | sort)
+  tools/tests/LogicTests.cs $(find $OWN_SCRIPTS -name '*.cs' | sort)
 mono tools/logic-check/bin/tests.exe
+```
+
+`tools/stubs/ICombatMotorMirror.cs` stands in for Gamma's `ICombatMotor`, which now lives in `Assets/_Project/Scripts/Combat/Core/ICombatInput.cs`. The mirror is kept only for this scoped check; compiling it together with the moved combat code would define `ICombatMotor` twice.
+
+Michael's level logic tests are a plain console runner, not NUnit, so they stay outside `Assets/` at `level-systems/Tests/LogicTests.cs`:
+
+```bash
+cd ..   # repository root
+mcs -langversion:latest -out:/tmp/lstests.exe level-systems/Tests/LogicTests.cs \
+  engy-unity/Assets/_Project/Scripts/Level/*.cs engy-unity/Assets/_Project/Scripts/Level/Core/*.cs \
+  level-systems/Tests/Stubs/*.cs
+mono /tmp/lstests.exe
 ```
 
 Stubs are not Unity. A clean stub compile does not prove the Editor compile, import, physics, or input behavior.
