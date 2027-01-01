@@ -55,6 +55,8 @@ def append_collection_objects(blend_path, col_name):
 def join_objects(objs, new_name):
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs:
+        o.hide_viewport = False
+        o.hide_render = False
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     if len(objs) > 1:
