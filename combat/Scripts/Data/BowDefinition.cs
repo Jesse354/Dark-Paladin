@@ -1,0 +1,48 @@
+using UnityEngine;
+
+namespace ClankerStudios.DarkPaladin.Combat
+{
+    /// <summary>
+    /// Bow tuning. Kept separate from WeaponDefinition so melee weapons don't carry bow fields.
+    /// Defaults: effective range 35 m, max range 60 m, full draw 36 frames.
+    /// </summary>
+    [CreateAssetMenu(menuName = "Dark Paladin/Combat/Bow", fileName = "Bow_Bound")]
+    public class BowDefinition : ScriptableObject
+    {
+        [Header("Timing (frames at 60 fps)")]
+        public int enterAimFrames = 12;
+        public int nockFrames = 10;
+        [Tooltip("Frames from start of draw to full draw.")]
+        public int fullDrawFrames = 36;
+        public int releaseFrames = 2;
+        public int followThroughFrames = 12;
+        public int exitAimFrames = 10;
+
+        [Header("Draw")]
+        [Tooltip("Minimum draw fraction (0..1) required to fire. Below this the shot is cancelled.")]
+        [Range(0f, 1f)] public float minDrawToFire = 0.3f;
+        [Tooltip("Damage multiplier at minimum draw; scales to 1 at full draw.")]
+        [Range(0f, 1f)] public float minDrawDamageScale = 0.6f;
+        [Tooltip("Seconds at full draw before aim sway starts to grow (cosmetic).")]
+        public float steadyHoldSeconds = 4f;
+
+        [Header("Arrow")]
+        public float fullDrawDamage = 14f;
+        public float fullDrawPoiseDamage = 10f;
+        public float minArrowSpeed = 45f;
+        public float maxArrowSpeed = 55f;
+        public float effectiveRange = 35f;
+        public float maxRange = 60f;
+        [Tooltip("Downward acceleration on arrows. 0 = straight line (default for massless bound arrows). -2.45 = light ballistic arc.")]
+        public float arrowGravity = 0f;
+        [Tooltip("Damage beyond effective range is scaled down to this fraction at max range.")]
+        [Range(0f, 1f)] public float damageAtMaxRange = 0.5f;
+
+        [Header("Aiming")]
+        [Range(0f, 1f)] public float aimMoveScale = 0.45f;
+        [Tooltip("With lock-on, arrow direction blends toward the target by up to this many degrees.")]
+        [Range(0f, 30f)] public float lockOnAimAssistDegrees = 6f;
+
+        public int AimToFullDrawFrames => enterAimFrames + nockFrames + fullDrawFrames;
+    }
+}
