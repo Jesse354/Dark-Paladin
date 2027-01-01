@@ -59,6 +59,17 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 6. Provide an `ICombatInput` implementation (inspector field `inputProvider`, or `SetInput`).
 7. Add `ControllerCombatBridge` to the paladin root, next to Engy's `ThirdPersonController`. It finds the controller, combat and hurtboxes automatically, or assign them in the inspector. It subscribes in `OnEnable` and unsubscribes in `OnDisable`. It is the only combat file that references `ThirdPersonController`.
 8. Bow: assign an arrow prefab with `ArrowProjectile` (placeholder). The pool of 16 is created in Awake.
+9. Attach the bow model to `Hand_Prop_L` and add `BowStringRig` to the bow model root (see Bowstring below).
+
+## Bowstring (`BowStringRig`)
+Add `BowStringRig` (`combat/Scripts/Weapons/BowStringRig.cs`) to the **bow model root**, and parent that model to `Hand_Prop_L`.
+- **Controller:** assign `bowController` to the paladin's `BowController`. If empty, it looks in parents. For a bow spawned later, call `BowStringRig.Bind(controller)`.
+- **Primary mode:** the final bow has a bone **`Bow_Nock`** placed at the string's rest position, with the string skinned to it. `BowStringRig` finds `Bow_Nock` under the bow model automatically (including inactive children). To use a different transform, assign the serialized **Bow Nock** field (`bowNock`). Its position when the rig initializes is the rest position; an optional `stringRest` overrides that.
+- **Placeholder fallback:** if there is no `Bow_Nock`, add a `LineRenderer` with a material to the bow model and assign it to `fallbackLine` (or leave it on the same object). Add child helpers **`Bow_Tip_Top`** and **`Bow_Tip_Bottom`** at the limb tips, or assign `topTip` and `bottomTip`. The line has three points: top tip, nock, bottom tip. Without `Bow_Nock`, the rest position is the midpoint between the tips unless `stringRest` is set. If a nock exists, an assigned fallback line is disabled.
+- **Draw hand:** `stringGrip` auto-finds **`Hand_Prop_R`**; assign another transform, such as a child at the right fingertips, to override it. During draw and hold the nock follows this point, clamped to `maxDrawLength` (default 0.55 m from rest).
+- **Arrow visual:** assign `arrowVisual` to a separate visual-only arrow, not the pooled `ArrowProjectile`. Its pivot should be the arrow's nock end, with local +Z toward the tip. It is shown only during draw and hold, placed on the nock and pointed through `arrowRest` (empty = bow root). Hide or remove any static string from placeholder models.
+- On `BowController.ArrowReleased` the string snaps back over `releaseDuration` (0.12 s) with a damped oscillation. Cancelled shots and interruptions also return it to rest.
+- The rig runs in `LateUpdate` and allocates nothing per frame. Do not animate `Bow_Nock` in the character clips, because the rig drives it.
 
 ## Enemy setup
 - Michael's Health + `PoiseComponent` + hurt collider(s) with `Hurtbox` (team 1).
