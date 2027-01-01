@@ -1,7 +1,7 @@
 # Dark Paladin: combat system design (starting numbers)
 
 Author: Gamma (weapons/combat). Dec 31, 2026, after jam kick-off.
-Status: proposal for review. Locked constraints: realistic weapon movement; bound sword, axe and bow; no invented paladin powers; no outside assets. Enemy weaknesses below are the breakdown's **proposal** until Jesse sends his list.
+Status: starting numbers for review. Locked by Jesse at 11:23 PM MT: no resource meter for basic combat; lock-on auto-engages at combat start; dodge is a fast dash; full bow draw is 0.8 s. Locked constraints: realistic weapon movement; bound sword, axe and bow; no invented paladin powers; no outside assets. Enemy weaknesses below are the breakdown's **proposal** until Jesse sends his list.
 
 Companion docs: [technique-research.md](technique-research.md), [../README.md](../README.md).
 
@@ -20,7 +20,7 @@ Companion docs: [technique-research.md](technique-research.md), [../README.md](.
 | Bound axe (long haft) reach | ~2.6 m |
 | Axe horizontal sweep | ~150° |
 | Bow effective / max range | 35 m / 60 m |
-| Dodge travel | ~3 m |
+| Dodge (dash) travel | 3.0 m in 0.4 s |
 | Melee arena size | at least 12 × 12 m for 3–4 enemies |
 
 ## 3. Controls (proposal; maps to `ICombatInput`)
@@ -29,7 +29,7 @@ Companion docs: [technique-research.md](technique-research.md), [../README.md](.
 | Light attack | X / Square | Left mouse |
 | Heavy attack | Y / Triangle | Right mouse (when not aiming) |
 | Parry | LB / L1 | Q |
-| Dodge | B / Circle | Space |
+| Dodge (dash; read by Engy's controller) | B / Circle | Space |
 | Aim (bow) | LT / L2 | Right mouse with bow |
 | Release arrow | RT / R2 or release aim | Left mouse |
 | Switch weapon next/prev | D-pad left/right | 1 sword, 2 axe, 3 bow, or mouse wheel |
@@ -73,23 +73,18 @@ Companion docs: [technique-research.md](technique-research.md), [../README.md](.
 ### Bow
 | Shot | Draw | Damage | Poise dmg | Speed | Notes |
 |---|---|---|---|---|---|
-| Partial (30–99%) | release early | 8–13 (60–100% scaled) | 6–10 | 45 m/s | |
-| Full draw | 36 f (0.6 s) | 14 | 10 | 55 m/s | effective to 35 m, disappears at 60 m |
+| Partial (30–99%) | 14.4 f to just under 48 f (0.24–0.8 s) | 8.4–13.9 (60–100% scaled, linear) | 6–10 | 45–55 m/s | |
+| Full draw | 48 f (0.8 s, locked) | 14 | 10 | 55 m/s | effective to 35 m, disappears at 60 m |
 | Full draw head/exposed-area hit | | ×1.5 (proposal) | ×1.5 | | only if hurtboxes tag weak areas |
 
 Damage numbers assume a cultist has about 60 health (placeholder until Michael's Health tuning).
 
-## 6. Stamina: recommendation
-**Recommendation: no stamina bar for the first playable.** Reasons:
-- Realistic combat already limits spam through commitment: startup, recovery and punish windows. A stamina bar adds a second resource to tune and explain.
-- The demo is about readable, deliberate fighting; recovery frames do that job.
-
-Instead, use **cooldowns and commitment**:
-- Dodge: **30-frame cooldown** after a dodge ends, so dodges can't be chained forever.
+## 6. Limiting repeated actions (locked)
+There is no resource meter for basic combat. Repeated actions are limited by commitment and cooldowns:
+- Every attack has startup and recovery frames; most of that time cannot be cancelled.
+- Dash: cooldown after each dash ends (Engy's controller, currently 0.35 s), so dashes can't be chained forever.
 - Bow full-draw hold: free for **4 s**, then aim sway grows (cosmetic), no forced release.
 - Parry: whiffed parry has 20 frames recovery.
-
-If playtests show dodge or attack spam, add a light stamina meter later: 100 stamina, dodge 25, heavy 20, regen 20/s after 0.8 s. The ability system already has an `IAbilityResource` hook that a stamina meter could implement.
 
 ## 7. Parry and perfect parry
 | Parameter | Sword | Axe |
@@ -102,18 +97,20 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 
 - **Perfect parry:** attack deflected, attacker takes 40 poise damage and is staggered for 45 f if its poise breaks; paladin gets a **riposte window of 40 f** (sword) where Light becomes the riposte.
 - **Normal parry:** attack deflected, attacker takes 15 poise damage, no riposte window.
-- Parry works against melee attacks flagged `parryable`. Arrows and heavy boss attacks flagged `unblockable` cannot be parried (dodge instead).
+- Parry works against melee attacks flagged `parryable`. Arrows can never be parried (player or enemy); the player must dash out of the way. Heavy boss attacks flagged `unblockable` also cannot be parried.
 - Shield cultist (proposal): parrying its attack does not break its shield; the axe does.
 
-## 8. Dodge
-- Travel **~3 m** over **22 frames**; direction from movement input, or back-step if no input; with lock-on, side input gives a side step.
-- **i-frames: frames 3–15** (13 f, ~217 ms). Dodge startup frames 0–2 are vulnerable.
-- Recovery 8 f after the travel; dodge cooldown 30 f.
+## 8. Dodge (dash, locked)
+- The dodge is a quick, short, inhumanly fast **dash** in the movement direction, made possible by divine augmentation: an immediate burst at full speed that decelerates, followed by a quick recovery.
+- Values owned by Engy's `ThirdPersonController`, as relayed at 11:23 PM MT: **3.0 m** over **0.4 s (24 frames)**.
+- Integration note: after that, Engy's source changed to a **0.25 s (15 frame)** dash, still **3.0 m**, starting at 16 m/s and easing down to 50%. Combat follows the controller's actual dodge state when `ControllerCombatBridge` is present; only the fallback duration (`CombatController.dodgeFallbackFrames`) is 24 frames.
+- **i-frames: 0.05–0.25 s** (frames 3–15). Frames 0–2 are vulnerable.
+- With no movement input, Engy's controller chooses the fallback direction.
+- Animation: Animator trigger `Dash`, with `DashX`/`DashY` for direction, or `CombatState` = 7. The pose launches straight into the burst, holds a low forward-leaning body through it, and plants into a short recovery.
 - Dodge cancels attack recovery from 50%, and bow aim at any time (cancels the shot).
 - Engy's `ThirdPersonController` is the only reader of the dodge button and owns dodge movement and i-frames. Its i-frame begin/end events drive Michael's `Health.BeginInvulnerable()`/`EndInvulnerable()`. Combat does not set i-frames. `ControllerCombatBridge` forwards those events to the paladin's hurtboxes, which skip parry/poise resolution while dodging.
 - `CombatController.CanDodge()` is the controller's `CanDodgeGate`: false during attack startup, active frames and recovery before `AttackDefinition.dodgeCancelStart`; true afterwards and when idle or aiming the bow. It also stays false during parry startup/active and the first half of parry recovery, and during stagger, guard break, weapon switch, an ability lock or a disabled/cutscene state.
 - When the controller raises `Dodged`, combat cancels the current attack or bow draw: the combo resets, hitboxes turn off, and no arrow is released.
-- Tuning note: Engy's controller currently defaults to 0.45 s at 8 m/s (3.6 m), i-frames from 0.05 s to 0.32 s, and a 0.35 s cooldown. These differ from the design targets above; Engy owns the final values.
 
 ## 9. Guard break and blocking
 - Enemies can block (proposal: shield cultist, maybe bosses). A blocking hurtbox reports `IsBlocking` and a frontal block arc (default 120°).
@@ -136,25 +133,25 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 - **Hyper armour:** heavy attacks can have hyper armour during startup/active (axe heavies, boss heavies): poise damage is taken but stagger is delayed until the attack ends.
 - Hit reaction direction comes from the hit direction (front/back/left/right).
 
-## 11. Lock-on
-- Toggle (handled by Engy). **Recommended default: on when combat starts / an enemy is within 15 m** (proposal; Jesse to confirm).
-- Acquire: targets within **20 m**, within a 70° cone in front of the camera; score = distance + angle weight. Line of sight checked with one raycast.
-- Lose: target beyond **25 m**, dead, or out of sight for more than 2 s.
-- Switch: left/right input picks the next target in that screen direction; 15-frame switch cooldown.
+## 11. Lock-on (locked)
+- Lock-on **auto-engages when combat starts**. The player can toggle it off (handled by Engy).
+- **Switch target** picks the enemy closest to the camera's look direction. Engy implements this in `LockOnSystem`.
+- Range, loss rules and switching all belong to Engy's `LockOnSystem`.
 - While locked: paladin faces the target, strafes; attacks track up to 30° (sword) / 15° (axe) during startup.
-- Implementation is Engy's `LockOnSystem` (targets register themselves; no Find calls). Combat only reads `CurrentTarget` through the `ILockOnProvider` adapter for facing, startup tracking and bow aim assist. Lock-on toggle/switch input goes to Engy, not combat.
+- Combat only reads `CurrentTarget` through the `ILockOnProvider` adapter for facing, startup tracking and bow aim assist. Lock-on toggle/switch input goes to Engy, not combat.
 
 ## 12. Bow aim mode
-- Hold aim: enter aim (12 f) → nock (10 f) → draw (36 f to full). Movement slows to 45%.
-- Release the fire input (or aim, configurable) to shoot. Below 30% draw the shot is cancelled.
+- Hold aim: enter aim (12 f) → nock (10 f) → draw (**48 f / 0.8 s** to full, locked). Movement slows to 45%.
+- Release the fire input (or aim, configurable) to shoot. Below 30% draw (14.4 f, 0.24 s) the shot is cancelled. From 0.24 s to 0.8 s, damage, poise damage and arrow speed rise linearly: damage from 8.4 (60% of 14) to 14, speed from 45 to 55 m/s (`BowDefinition.GetDrawDamageScale`). The whole aim-to-full-draw sequence is 12 + 10 + 48 = 70 f.
 - Aim assist with lock-on: arrow direction blends toward the locked target by up to 6° (proposal).
 - Arrow flight: **straight line by default** for bound arrows (massless light), with an optional light gravity (¼ of normal, -2.45 m/s²) for a more physical feel. Speed 45–55 m/s; lifetime ends at 60 m travelled.
+- Enemy arrows: separate `EnemyArrowPool`, 16 arrows by default and configurable. No arrow can be parried.
 - Arrow pool: **16 arrows** pre-instantiated, reused; no runtime Instantiate during play after warm-up.
 - Any hit interrupts an enemy archer's draw (proposal from the breakdown).
 
 ## 13. Abilities (extensible, no concrete powers)
-- `AbilityDefinition` is an abstract ScriptableObject: id, display name, cooldown, resource cost, activation rules. It creates a runtime `AbilityInstance`.
-- `AbilityRunner` holds up to 4 slots, ticks cooldowns, checks `IAbilityResource`, and asks the combat state machine whether activation is allowed.
+- `AbilityDefinition` is an abstract ScriptableObject: id, display name, cooldown, activation rules. It creates a runtime `AbilityInstance`.
+- `AbilityRunner` holds up to 4 slots, ticks cooldowns, and asks the combat state machine whether activation is allowed.
 - **No powers are defined.** Jesse decides the paladin's powers; each power becomes a subclass of `AbilityDefinition` later.
 - Abilities may request combat states through `IAbilityContext` (for example lock movement briefly) without the combat core knowing what the power is.
 

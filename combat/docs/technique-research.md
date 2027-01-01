@@ -14,7 +14,7 @@ Reach numbers used throughout (team coordination, Dec 31):
 | Axe horizontal sweep arc | ~150° |
 | Bow effective range | 35 m |
 | Bow max range | 60 m |
-| Dodge travel | ~3 m |
+| Dodge (dash) travel | 3.0 m |
 | Recommended melee arena | at least 12 × 12 m for 3–4 enemies |
 
 All frame counts are at 60 fps (1 frame ≈ 16.7 ms). "Startup" is from input to the first active hit frame, "active" is when the hitbox can hit, "recovery" is from the last active frame until the paladin can act freely again.
@@ -147,15 +147,15 @@ Historical war bows were powerful. English longbows were typically around 1.8–
 |---|---|---|
 | Enter aim | Bow summoned if not in hand; stance turns side-on, bow arm rises | 12 f |
 | Nock | Draw hand brings the arrow to the string (lower body stays set) | 10 f |
-| Draw | Draw hand pulls to anchor; draw fraction rises 0 → 1 | 36 f to full draw (0.6 s) |
-| Anchor / hold | Full draw held; aim sway small; hold drains nothing by default (see stamina) | up to ~4 s before a slow sway increase (proposal) |
+| Draw | Draw hand pulls to anchor; draw fraction rises 0 → 1 | 48 f to full draw (0.8 s, locked) |
+| Anchor / hold | Full draw held; aim sway small; holding costs nothing | up to ~4 s before a slow sway increase (proposal) |
 | Release | String hand relaxes at the anchor; arrow leaves | 2 f |
 | Follow-through | Draw hand continues back past the jaw, bow arm stays up | 12 f |
 | Nock next / exit | Return to nock, or lower bow | 14 f |
 
-Partial draws: releasing before ~30% draw cancels the shot (no arrow). Damage scales from 60% at minimum draw to 100% at full draw.
+Partial draws: releasing before ~30% draw (0.24 s) cancels the shot (no arrow). Damage scales linearly from 60% at 0.24 s to 100% at full draw (0.8 s).
 
-**Realistic draw times in game terms:** 0.6 s to full draw is faster than a heavy real bow but keeps the bow responsive in melee-range fights. If Jesse wants a heavier feel, 0.8–1.0 s is still believable for a bound bow.
+**Realistic draw times in game terms:** full draw is **0.8 s (48 frames), locked by Jesse**. This is a little faster than a heavy real war bow, which suits a massless bound bow while still showing a deliberate draw.
 
 **Root motion and footwork notes**
 - Aiming movement is slower (about 45% of normal speed) and strafes around the aim direction; no root motion on the shot itself.
@@ -174,11 +174,11 @@ Partial draws: releasing before ~30% draw cancels the shot (no arrow). Damage sc
 ### Parry
 In sword traditions, a parry is usually an active movement of the blade that displaces the incoming attack, often combined with a step, and it flows straight into a counter. For the game: a short startup where the sword comes across to meet the attack, a brief active window, and recovery if nothing is caught. A **perfect parry** is the early part of the window: it deflects the attack and opens a riposte, and against a shield it can stagger the attacker. The axe can parry too, but with a later, shorter window (haft parry). The bow cannot parry.
 
-### Dodge / sidestep
-Real fighters avoid attacks mostly by stepping off the line (triangle step, side step) rather than rolling. Proposal: the dodge is a quick side or back step of ~3 m with a short burst, feet staying under the body, with brief invulnerability. A roll can be kept as an option for later, but a step reads as more realistic.
+### Dodge (dash)
+Real fighters avoid attacks mostly by stepping off the line (triangle step, side step). **Locked:** the paladin's dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: an immediate burst, a short 3 m travel and a quick recovery.
 
 ### Lock-on
-Lock-on keeps the paladin facing one enemy so strafing footwork, guards and directional dodges make sense. It should be a soft constraint: the body faces the target, attacks track slightly during startup, and the player can switch targets left/right. Recommendation: lock-on **on by default when an enemy is engaged** (proposal, Jesse to confirm).
+Lock-on keeps the paladin facing one enemy so strafing footwork, guards and directional dashes make sense. It should be a soft constraint: the body faces the target, attacks track slightly during startup. **Locked:** lock-on auto-engages when combat starts, and switching target picks the enemy closest to the camera's look direction (Engy's `LockOnSystem`).
 
 ---
 

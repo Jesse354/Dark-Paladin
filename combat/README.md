@@ -10,6 +10,12 @@ Docs:
 ## Drop-in
 Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g. `Assets/_Project/Scripts/Combat/Foundation/` (the `ClankerStudios.DarkPaladin.asmdef` at `Assets/_Project/Scripts/`). All scripts use namespace `ClankerStudios.DarkPaladin.Combat`. Do **not** copy `.verify/` (compile-check stubs only).
 
+## Locked combat feel (Jesse, Dec 31, 11:23 PM MT)
+- No resource meter. Attacks are limited by recovery frames, and repeated dodges by the dodge cooldown.
+- Lock-on auto-engages when combat starts. Switch target picks the enemy closest to the camera's look direction. Engy implements both in `LockOnSystem`; combat only reads the current target.
+- Dodge is a quick, short, inhumanly fast **dash** in the movement direction through divine augmentation: fast start, quick recovery. Engy owns movement and i-frames. Values relayed at 11:23 PM MT: 0.4 s, 3.0 m, i-frames 0.05–0.25 s. Engy's later source uses 0.25 s for the same 3.0 m and the same i-frames; see the design doc.
+- Full bow draw: **0.8 s (48 frames at 60 fps)**. Set existing `BowDefinition` assets to `fullDrawFrames = 48`, because saved assets keep their previously serialized values.
+
 ## Ownership boundaries
 | Area | Owner | Combat's role |
 |---|---|---|
@@ -35,6 +41,11 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 | `PoiseComponent.GuardBroken` | Gamma | `event Action<PoiseComponent, HitInfo>` | Shipped, for Cortana |
 | `PoiseComponent.Parried` | Gamma | `event Action<PoiseComponent attacker, HitInfo>`, fired on the **attacker** when the player parries its attack | Shipped, for Cortana |
 | `PoiseComponent.PoiseRecovered` | Gamma | `event Action<PoiseComponent>` | Shipped, for Cortana |
+| `HitInfo.FromEnemyAttack` | Gamma | `public static HitInfo FromEnemyAttack(GameObject source, float damage, float poiseDamage, Vector3 hitPoint, Vector3 hitDirection, bool parryable = true, bool guardBreak = false, WeaponKind weaponType = WeaponKind.EnemyMelee)` | Shipped, for Cortana. Send the result to `Hurtbox.ReceiveHit(in info)`. **Required:** `source`, `damage`, `poiseDamage`, `hitPoint`, `hitDirection` (negative damage/poise clamp to 0; direction is normalized). **Optional parameters, defaults shown:** `parryable` = true, `guardBreak` = false, `weaponType` = `EnemyMelee`. **Always defaulted:** `BreaksGuard` = `guardBreak`; `Unblockable` = false; `AttackId` = 0; `Type` = `Melee`, or `Arrow` for `EnemyRanged`/`Bow`, or `Ability` for `EnemyMagic`. Arrows always get `Parryable` = false. For an unblockable attack, set `Unblockable = true` on the returned struct. |
+| `WeaponKind`, `CombatTeam` | Gamma | `WeaponKind`: `Sword` = 0, `Axe` = 1, `Bow` = 2, `EnemyMelee` = 10, `EnemyRanged` = 11, `EnemyMagic` = 12. `CombatTeam`: `Player` = 0, `Enemy` = 1 | Shipped. Existing values unchanged. Enemy weapon types get 1× damage and poise from `WeaknessProfile`. `CombatTeam` matches the existing int `teamId` fields. |
+| `ArrowProjectile.Launch` (enemy) | Gamma | `public void Launch(Vector3 origin, Vector3 direction, float speed, float damage, float poiseDamage, float gravityScale, GameObject owner, CombatTeam team)` | Shipped, for Cortana. Needs no `BowDefinition`. `gravityScale` × -9.81 m/s²; 0 = straight line. `enemyMaxRange` defaults to 60 m, no distance falloff. Enemy arrows pass through their own team's hurtboxes; no arrow damages its own team. Hits go through `Hurtbox`, so dodge i-frames, block, weakness and poise apply. The existing player `Launch` taking a `BowDefinition` is unchanged. |
+| `EnemyArrowPool` | Gamma | `public ArrowProjectile Fire(Vector3 origin, Vector3 direction, float speed, float damage, float poiseDamage, float gravityScale, GameObject owner, CombatTeam team = CombatTeam.Enemy)`; `public void Clear()` | Shipped, for Cortana. Separate pool shared by enemy archers, default 16 arrows (`poolSize`), created once. Returns null only if no prefab is set. `Clear()` removes arrows in flight without events. |
+| `PoiseComponent.ResetPoise` | Gamma | `public void ResetPoise()` | Shipped. Restores full poise; clears stagger, guard break, hyper armour, pending stagger and all timers (regen delay, stagger, immunity). **Fires no events**, so AI does not react during a checkpoint restore. Callers that mirror poise state should reset their own state too. Combat returns a previously staggered paladin to idle on its next update. |
 | `IWeaknessProfile` / `WeaknessProfile` | Gamma | `GetDamageMultiplier(WeaponKind)`, `GetPoiseMultiplier(WeaponKind)`, `HasGuardBreakRestriction`, `GuardBreakWeapon`, `AttacksFromSideOrBackBypassGuard`, `InterruptDrawOnHit` | Shipped; proposal values until Jesse's enemy list |
 | `ICombatInput` | Gamma | see `Core/ICombatInput.cs`; has no dodge input | Supplied by Engy's controller or an input adapter. `ThirdPersonController` is the only reader of the dodge button. |
 | `ICombatMotor` | Gamma | `Vector3 Position`, `Vector3 Forward`, `void ApplyCombatMotion(Vector3 worldDelta)`, `void FaceDirection(Vector3 worldDirection, float maxDegrees)`, `void SetLocomotionScale(float scale)` | Confirmed: `ThirdPersonController` implements it, and `ApplyCombatMotion` queues the delta and applies it through `CharacterController.Move` in `LateUpdate`. `ControllerCombatBridge` assigns the controller as combat's motor. |
@@ -55,6 +66,12 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 - Add `WeaknessProfileHolder` with a `WeaknessProfile` asset for per-weapon multipliers and guard rules.
 - AI subscribes to the poise events in the contract table.
 - Enemy attacks can use `AttackDefinition` + `HitboxController` with team 1.
+- Enemy melee attacks without an `AttackDefinition`: `Hurtbox.ReceiveHit` with `HitInfo.FromEnemyAttack(...)`.
+- Enemy archers: put one `EnemyArrowPool` on a stationary scene object, assign `arrowPrefab`, and give each archer (or the `RangedShotRequested` listener) a reference to it. Call `EnemyArrowPool.Fire(...)`. Cortana's `EnemyStrikeDelivery` already fires through this pool.
+
+## Arrows and parrying
+**Arrows cannot be parried.** The player must avoid them with the dodge dash. This applies to every hit with `DamageType.Arrow`, from the player or an enemy, and is enforced in `Hurtbox` even if the hit is marked parryable. Enemy shields that block frontal attacks still block arrows as before. Dodge i-frames ignore arrow hits entirely.
+
 
 ## Rig sockets (from `art/rig/RIG_SPEC.md`)
 | Weapon | Hand socket | Stowed socket (optional) |
@@ -80,17 +97,19 @@ Placeholder and final Animator Controllers must use these names.
 | `AttackPhase` | Int | 0 startup, 1 active, 2 recovery |
 | `ParryTrigger` | Trigger | parry started |
 | `ParrySuccessTrigger` | Trigger | parry connected |
-| `DodgeTrigger` | Trigger | Not fired for controller-driven dodges; Engy's controller triggers its own animator dodge. Animator can also use `CombatState` = 7. |
-| `DodgeX`, `DodgeY` | Float | Reserved dodge direction in character space; not set for controller-driven dodges. |
+| `Dash` | Trigger | Dodge dash started (renamed from `DodgeTrigger`). `CombatAnimatorBridge.PlayDash(Vector2)` fires it. |
+| `DashX`, `DashY` | Float | Dash direction in character space (renamed from `DodgeX`, `DodgeY`). |
 | `StaggerTrigger` | Trigger | stagger or guard break |
 | `GuardBroken` | Bool | guard-broken state |
 | `HitTrigger` | Trigger | small flinch |
 | `HitDirection` | Int | 0 front, 1 back, 2 left, 3 right |
 | `IsAiming` | Bool | bow aim mode |
-| `BowDraw` | Float | 0..1 draw fraction |
+| `BowDraw` | Float | 0..1 draw fraction. Full draw is 48 frames (0.8 s, locked). |
 | `BowReleaseTrigger` | Trigger | arrow released |
 | `WeaponSwitchTrigger` | Trigger | switch started |
 | `IsLockedOn` | Bool | locked on |
+
+The dodge animation is a **dash** (locked): a quick, short, inhumanly fast burst in the movement direction through divine augmentation, with a fast start and a quick recovery. Engy's `ThirdPersonController` currently triggers its own `Dodge` animator trigger. Use one driver: that trigger, `Dash`, or a transition on `CombatState` = 7. Combat does not fire `Dash` automatically: the animator can switch on `CombatState` = 7, which combat sets whenever the controller starts a dash. Engy can change his own controller trigger to `Dash` so a single name drives the animation.
 
 Root motion: attack clips should carry root motion; Engy's controller applies it. Combat also sends a data-driven fallback distance (`AttackDefinition.rootMotionDistance`) through `ICombatMotor.ApplyCombatMotion` spread over startup + active. Use one or the other, not both, once clips exist.
 
@@ -98,7 +117,7 @@ Root motion: attack clips should carry root motion; Engy's controller applies it
 Fixed buffers for overlap queries (NonAlloc), cached references, no `Find*` calls, no LINQ, arrow pool of 16 created in Awake, hit detection only during active frames, event-driven notifications.
 
 ## Verification
-`mcs` compile check against minimal Unity stubs plus stubs of Michael's Core contract and Engy's types, all in `.verify/` (not shipped). A second compile uses Michael's real `DamageContract.cs` and Engy's real `ThirdPersonController`, player scripts and `LockOnSystem`. This checks compilation only, not Unity behaviour.
+`mcs` compile check against minimal Unity stubs plus stubs of Michael's Core contract and Engy's types, all in `.verify/` (not shipped). A combined compile uses the real runtime files from `combat/`, `enemy-ai/`, `level-systems/` and `engy-unity/`, with copies of the AI team's Unity stubs plus additions for standard Unity APIs: `bash combat/.verify/build_combined.sh`. It excludes tests and editor-only scripts. This checks compilation only, not Unity behaviour.
 
-## Open contract note
-Michael's `DamageContract.cs` comment says enemy AI (Cortana) resolves its own weakness math before `TakeDamage`. The later coordination says combat's hit code reads `IWeaknessProfile`. As built, the Hurtbox applies weakness multipliers, so AI must **not** apply them again or they would be counted twice. Cortana and Michael should confirm which side owns weakness math.
+## Weakness ownership
+The `Hurtbox` applies `WeaknessProfile` multipliers. Cortana's enemy AI sends hits through `Hurtbox` and applies no weakness or damage math itself, so weakness is counted once.
