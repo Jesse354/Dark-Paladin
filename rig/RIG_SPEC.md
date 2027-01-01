@@ -25,7 +25,7 @@ Verify: `blender -b --factory-startup --python verify_rig.py`
 - Armature object `Humanoid_Rig` at origin, rotation 0, scale 1. `Root` sits at the floor (0, 0, 0) and points forward.
 - T-pose: arms straight out along X, palms facing down, fingers spread. Thumbs angle forward (-Y).
 - IK bend hints: knees sit 2 cm forward (-Y) of the hip-ankle line; elbows sit 2 cm behind (+Y) the shoulder-wrist line.
-- Bone rolls: spine/head local +Z points forward; arms, hands and fingers local +Z points up (dorsal side of the hand); legs local +Z points forward. Left/right pairs are mirrored: arm, hand and finger rolls mirror automatically, and the right leg chain and `Hip_R_Prop` are rolled 180 degrees so their frames mirror the left side. Left/right joint positions are exactly symmetric (checked).
+- Bone rolls: spine/head local +Z points forward; arms, hands and fingers local +Z points up (dorsal side of the hand); left leg local +Z points forward (-Y); the right leg chain is rolled 180 degrees, so its local +Z points backward (+Y) and mirrors the left. Left/right pairs are mirrored: arm, hand and finger rolls mirror automatically, and the right leg chain and `Hip_R_Prop` are rolled 180 degrees so their frames mirror the left side. Left/right joint positions are exactly symmetric (checked).
 - Bone collections in the .blend: `Deform_Humanoid`, `Helpers_Props`, `Helpers_Cloth`. The five `*Prop*` bones have Deform turned off (sockets only).
 - **66 bones**: 53 map to Mecanim humanoid slots, 13 are helpers.
 
@@ -57,6 +57,11 @@ Verify: `blender -b --factory-startup --python verify_rig.py`
 - T-pose: hand tails within 1 cm of shoulder height, arms along X. Left/right symmetry exact.
 - Facing: toes point to -Y.
 - Bone rolls survive the round trip unchanged.
+
+## Unity setup notes (from rig check, Dec 31)
+- Keep `Root` unweighted and leave it unmapped in the Humanoid avatar.
+- Animations are in-place: clip Root Motion Node = None, Animator Apply Root Motion = off.
+- Final meshes must put the soles exactly on the floor (the draft proxy sat 7.5 mm below).
 - Caveat: FBX does not store bone tails. On re-import into Blender, bones with no children (fingertips, toes, jaw, props, chain ends, Head) get a display length chosen by the importer, and Head's tail is drawn at 1.70 m instead of 1.85 m. Joint positions and orientations are unaffected. Unity uses joint transforms, not bone lengths.
 
 ## Helper bones
