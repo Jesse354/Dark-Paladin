@@ -46,6 +46,9 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         public WeaponDefinition CurrentDefinition => GetDefinition(Current);
 
+        /// <summary>Rig socket for the weapon in hand: Hand_Prop_R for sword/axe, Hand_Prop_L for bow (from WeaponDefinition).</summary>
+        public string CurrentHandSocket => CurrentDefinition != null ? CurrentDefinition.handSocket : "Hand_Prop_R";
+
         void Awake()
         {
             Current = startingWeapon;

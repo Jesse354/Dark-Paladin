@@ -20,7 +20,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         public WeaponLoadout loadout;
         public HitboxController hitbox;
         public BowController bow;
-        public LockOnTargeting lockOn;
+        [Tooltip("Component implementing ILockOnProvider (LockOnSystemAdapter over Engy's LockOnSystem). Optional.")]
+        public MonoBehaviour lockOnProvider;
         public PoiseComponent poise;
         public CombatAnimatorBridge anim;
         [Tooltip("Camera used to turn movement input into world directions. Empty = world axes.")]
@@ -33,8 +34,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Header("Dodge")]
         public float dodgeDistance = 3f;
         public int dodgeTravelFrames = 22;
-        public int dodgeIFrameStart = 3;
-        public int dodgeIFrameEnd = 15;
+        [Tooltip("True (default): Engy's controller performs the dodge and owns i-frames. Combat only requests it and tracks the Dodge state. False: combat moves the dodge itself through ICombatMotor (standalone testing only).")]
+        public bool dodgeDrivenByController = true;
         public int dodgeRecoveryFrames = 8;
         public int dodgeCooldownFrames = 30;
 
@@ -51,15 +52,16 @@ namespace ClankerStudios.DarkPaladin.Combat
         // Events (event-driven hooks for VFX/SFX/UI; no polling needed).
         public event Action<CombatState, CombatState> StateChanged;
         public event Action<AttackDefinition> AttackStarted;
-        public event Action<Hurtbox, DamageInfo, HitOutcome> HitLanded;
+        public event Action<Hurtbox, HitInfo, HitOutcome> HitLanded;
         public event Action<bool> ParrySucceeded;      // perfect?
+        /// <summary>Raised when combat wants a dodge: (world direction). Engy's controller performs the dodge and its i-frames.</summary>
+        public event Action<Vector3> DodgeRequested;
         public event Action Dodged;
-        public event Action<bool> InvulnerabilityChanged;
 
         ICombatInput _input;
+        ILockOnProvider lockOn;
         ICombatMotor _motor;
-        IInvulnerabilityReceiver _iFrameReceiver;
-
+        
         CombatState _state = CombatState.Idle;
         float _stateFrame;          // frames spent in current state
         AttackDefinition _attack;
@@ -82,7 +84,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         Vector3 _dodgeDir;
         float _dodgeApplied;
         float _dodgeCooldown;
-        bool _invulnerable;
+        bool _externalDodgeActive;
 
         // Switch request queued from recovery
         int _queuedSwitchSlot = -1;
@@ -93,7 +95,10 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         public CombatState State => _state;
         public AttackDefinition CurrentAttack => _attack;
-        public bool IsInvulnerable => _invulnerable;
+        /// <summary>True while in the Dodge state.</summary>
+        public bool IsDodging => _state == CombatState.Dodge;
+        /// <summary>True while a parry window is open (for enemy AI reads).</summary>
+        public bool IsParrying => _state == CombatState.ParryActive;
         public float StateFrame => _stateFrame;
         public int ComboIndex => _comboIndex;
         public bool RiposteWindowOpen => _riposteTimer > 0f;
@@ -111,8 +116,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 EndHitbox();
                 if (bow != null) bow.SetPhase(BowPhase.Idle);
-                SetInvulnerable(false);
-                ChangeState(CombatState.Disabled);
+                                ChangeState(CombatState.Disabled);
             }
             else if (_state == CombatState.Disabled) ChangeState(CombatState.Idle);
         }
@@ -122,13 +126,12 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (loadout == null) loadout = GetComponent<WeaponLoadout>();
             if (hitbox == null) hitbox = GetComponentInChildren<HitboxController>();
             if (bow == null) bow = GetComponent<BowController>();
-            if (lockOn == null) lockOn = GetComponent<LockOnTargeting>();
+            lockOn = lockOnProvider as ILockOnProvider;
+            if (lockOn == null) lockOn = GetComponent<ILockOnProvider>();
             if (poise == null) poise = GetComponent<PoiseComponent>();
             if (anim == null) anim = GetComponent<CombatAnimatorBridge>();
             _input = inputProvider as ICombatInput;
             _motor = motorProvider as ICombatMotor;
-            _iFrameReceiver = GetComponent<IInvulnerabilityReceiver>();
-            if (_iFrameReceiver == null) _iFrameReceiver = GetComponentInChildren<IInvulnerabilityReceiver>();
         }
 
         void OnEnable()
@@ -138,7 +141,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 poise.Staggered += OnStaggered;
                 poise.GuardBroken += OnGuardBroken;
-                poise.Recovered += OnPoiseRecovered;
+                poise.PoiseRecovered += OnPoiseRecovered;
             }
             if (loadout != null) _lastWeapon = loadout.Current;
         }
@@ -150,7 +153,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 poise.Staggered -= OnStaggered;
                 poise.GuardBroken -= OnGuardBroken;
-                poise.Recovered -= OnPoiseRecovered;
+                poise.PoiseRecovered -= OnPoiseRecovered;
             }
         }
 
@@ -198,11 +201,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_input.DodgePressed) _dodgeBuffered = _clock;
             if (_input.ParryPressed) _parryBuffered = _clock;
 
-            if (lockOn != null)
-            {
-                if (_input.LockOnPressed) lockOn.ToggleLockOn();
-                if (_input.LockOnSwitch != 0) lockOn.SwitchTarget(_input.LockOnSwitch);
-            }
+            // Lock-on toggle/switch input is handled by Engy's LockOnSystem, not here.
 
             int slot = _input.WeaponSlotPressed;
             int cycle = _input.WeaponCycle;
@@ -222,7 +221,9 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_state == CombatState.Dodge || _state == CombatState.Disabled) return;
             // During active frames and recovery the body is committed; tracking happens in startup only.
             if (_state == CombatState.AttackActive || _state == CombatState.AttackRecovery) return;
-            Vector3 to = lockOn.Current.transform.position - transform.position;
+            Transform lt = lockOn.CurrentTargetTransform;
+            if (lt == null) return;
+            Vector3 to = lt.position - transform.position;
             to.y = 0f;
             float maxDeg = turnSpeedDegreesPerSecond * dt;
             if (_state == CombatState.AttackStartup && _attack != null)
@@ -421,7 +422,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             _hitboxOn = false;
         }
 
-        void OnHitLanded(Hurtbox hb, DamageInfo info, HitOutcome outcome)
+        void OnHitLanded(Hurtbox hb, HitInfo info, HitOutcome outcome)
         {
             HitLanded?.Invoke(hb, info, outcome);
             // Blocked or parried: the attacker bounces and gets extra recovery.
@@ -478,7 +479,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         }
 
         /// <summary>Called by this character's Hurtbox when a parryable hit arrives.</summary>
-        public bool TryParryIncoming(in DamageInfo hit, out bool perfect)
+        public bool TryParryIncoming(in HitInfo hit, out bool perfect)
         {
             perfect = false;
             if (_state != CombatState.ParryActive) return false;
@@ -498,13 +499,13 @@ namespace ClankerStudios.DarkPaladin.Combat
                 if (hit.Attacker != null)
                 {
                     PoiseComponent ap = hit.Attacker.GetComponent<PoiseComponent>();
-                    if (ap != null) ap.ApplyPoiseDamage(40f);
+                    if (ap != null) ap.NotifyParried(in hit, 40f);
                 }
             }
             else if (hit.Attacker != null)
             {
                 PoiseComponent ap = hit.Attacker.GetComponent<PoiseComponent>();
-                if (ap != null) ap.ApplyPoiseDamage(15f);
+                if (ap != null) ap.NotifyParried(in hit, 15f);
             }
             if (anim != null) anim.PlayParrySuccess();
             ParrySucceeded?.Invoke(perfect);
@@ -526,12 +527,16 @@ namespace ClankerStudios.DarkPaladin.Combat
             else dir = -transform.forward;
             _dodgeDir = dir.normalized;
             _dodgeApplied = 0f;
-            SetInvulnerable(false);
-            if (_motor != null) _motor.SetLocomotionScale(0f);
+                        if (_motor != null) _motor.SetLocomotionScale(0f);
             if (anim != null)
             {
                 Vector3 local = transform.InverseTransformDirection(_dodgeDir);
                 anim.PlayDodge(new Vector2(local.x, local.z));
+            }
+            if (dodgeDrivenByController)
+            {
+                _externalDodgeActive = true;
+                DodgeRequested?.Invoke(_dodgeDir);
             }
             Dodged?.Invoke();
             ChangeState(CombatState.Dodge);
@@ -540,7 +545,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         void TickDodge()
         {
             int travel = Mathf.Max(1, dodgeTravelFrames);
-            if (_stateFrame <= travel && _motor != null)
+            if (!dodgeDrivenByController && _stateFrame <= travel && _motor != null)
             {
                 float target = dodgeDistance * Mathf.Clamp01(_stateFrame / travel);
                 float delta = target - _dodgeApplied;
@@ -548,24 +553,27 @@ namespace ClankerStudios.DarkPaladin.Combat
                 if (delta > 0f) _motor.ApplyCombatMotion(_dodgeDir * delta);
             }
 
-            bool shouldBeInv = _stateFrame >= dodgeIFrameStart && _stateFrame <= dodgeIFrameEnd;
-            if (shouldBeInv != _invulnerable) SetInvulnerable(shouldBeInv);
-
-            if (_stateFrame >= travel + dodgeRecoveryFrames)
+            // Externally driven dodge ends when Engy's controller calls EndExternalDodge(),
+            // with a timeout fallback so combat never sticks in Dodge.
+            int endFrame = travel + dodgeRecoveryFrames;
+            if (_externalDodgeActive && _stateFrame < endFrame + 12) return;
+            if (_stateFrame >= endFrame)
             {
-                SetInvulnerable(false);
-                _dodgeCooldown = dodgeCooldownFrames;
+                _externalDodgeActive = false;
+                                _dodgeCooldown = dodgeCooldownFrames;
                 if (_motor != null) _motor.SetLocomotionScale(1f);
                 ChangeState(CombatState.Idle);
             }
         }
 
-        void SetInvulnerable(bool v)
+        /// <summary>Engy's controller calls this when its dodge finishes.</summary>
+        public void EndExternalDodge()
         {
-            if (_invulnerable == v) return;
-            _invulnerable = v;
-            if (_iFrameReceiver != null) _iFrameReceiver.SetInvulnerable(v, this);
-            InvulnerabilityChanged?.Invoke(v);
+            if (_state != CombatState.Dodge) return;
+            _externalDodgeActive = false;
+            _dodgeCooldown = dodgeCooldownFrames;
+            if (_motor != null) _motor.SetLocomotionScale(1f);
+            ChangeState(CombatState.Idle);
         }
 
         Vector3 InputToWorld(Vector2 mv)
@@ -583,7 +591,7 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         // ---------------------------------------------------------------- stagger
 
-        void OnStaggered(PoiseComponent p)
+        void OnStaggered(PoiseComponent p, HitInfo hit)
         {
             if (_state == CombatState.Disabled) return;
             InterruptAll();
@@ -591,7 +599,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             ChangeState(CombatState.Stagger);
         }
 
-        void OnGuardBroken(PoiseComponent p)
+        void OnGuardBroken(PoiseComponent p, HitInfo hit)
         {
             if (_state == CombatState.Disabled) return;
             InterruptAll();
@@ -614,13 +622,12 @@ namespace ClankerStudios.DarkPaladin.Combat
             _attack = null;
             if (poise != null) poise.HyperArmor = false;
             if (bow != null && bow.IsAiming) { bow.SetPhase(BowPhase.Idle); if (anim != null) anim.SetAiming(false); }
-            SetInvulnerable(false);
-            if (_motor != null) _motor.SetLocomotionScale(0f);
+                        if (_motor != null) _motor.SetLocomotionScale(0f);
             _lightBuffered = _heavyBuffered = _dodgeBuffered = _parryBuffered = -999f;
         }
 
         /// <summary>Small directional flinch for hits that don't stagger. Call from the paladin's Hurtbox.HitResolved if wanted.</summary>
-        public void NotifyHitReaction(in DamageInfo hit)
+        public void NotifyHitReaction(in HitInfo hit)
         {
             if (anim == null) return;
             Vector3 local = transform.InverseTransformDirection(-hit.Direction);
@@ -699,7 +706,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (lockOn != null && lockOn.IsLockedOn)
             {
                 Vector3 from = bow != null && bow.arrowSpawn != null ? bow.arrowSpawn.position : transform.position + Vector3.up * 1.4f;
-                Vector3 toTarget = (lockOn.TargetAimPosition - from).normalized;
+                Vector3 toTarget = (lockOn.CurrentAimPoint - from).normalized;
                 float angle = Vector3.Angle(dir, toTarget);
                 if (angle > 0.01f)
                     dir = Vector3.Slerp(dir, toTarget, Mathf.Clamp01(d.lockOnAimAssistDegrees / angle));

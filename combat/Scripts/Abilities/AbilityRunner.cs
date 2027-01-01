@@ -16,7 +16,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         public AbilityDefinition[] slots = new AbilityDefinition[SlotCount];
         public CombatController combat;
         public WeaponLoadout loadout;
-        public LockOnTargeting lockOn;
+        [Tooltip("Component implementing ILockOnProvider (LockOnSystemAdapter). Optional.")]
+        public MonoBehaviour lockOnProvider;
+        ILockOnProvider lockOn;
         [Tooltip("Optional component implementing IAbilityResource. Empty = abilities cost nothing.")]
         public MonoBehaviour resourceProvider;
         public Animator animator;
@@ -35,14 +37,15 @@ namespace ClankerStudios.DarkPaladin.Combat
         public GameObject Owner => gameObject;
         public Transform OwnerTransform => transform;
         public CombatState CurrentState => combat != null ? combat.State : CombatState.Idle;
-        public LockOnTarget CurrentTarget => lockOn != null ? lockOn.Current : null;
+        public Transform CurrentTarget => lockOn != null && lockOn.IsLockedOn ? lockOn.CurrentTargetTransform : null;
         public WeaponKind CurrentWeapon => loadout != null ? loadout.Current : WeaponKind.Sword;
 
         void Awake()
         {
             if (combat == null) combat = GetComponent<CombatController>();
             if (loadout == null) loadout = GetComponent<WeaponLoadout>();
-            if (lockOn == null) lockOn = GetComponent<LockOnTargeting>();
+            lockOn = lockOnProvider as ILockOnProvider;
+            if (lockOn == null) lockOn = GetComponent<ILockOnProvider>();
             _resource = resourceProvider as IAbilityResource;
             for (int i = 0; i < SlotCount; i++) RebuildSlot(i);
         }

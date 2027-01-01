@@ -19,7 +19,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         GameObject Owner { get; }
         Transform OwnerTransform { get; }
         CombatState CurrentState { get; }
-        LockOnTarget CurrentTarget { get; }
+        Transform CurrentTarget { get; }
         WeaponKind CurrentWeapon { get; }
         /// <summary>Ask combat to hold the paladin in place for a duration (seconds). Returns false if not allowed now.</summary>
         bool RequestActionLock(float seconds);

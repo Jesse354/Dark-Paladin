@@ -20,7 +20,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         public int teamId;
 
         /// <summary>(hurtbox, hit, outcome) for each new hurtbox touched during the swing.</summary>
-        public event Action<Hurtbox, DamageInfo, HitOutcome> HitLanded;
+        public event Action<Hurtbox, HitInfo, HitOutcome> HitLanded;
 
         readonly Collider[] _overlaps = new Collider[MaxHits];
         readonly Hurtbox[] _alreadyHit = new Hurtbox[MaxRemembered];
@@ -87,7 +87,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                 dir.y = 0f;
                 dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : origin.forward;
                 Vector3 point = col.ClosestPoint(center);
-                DamageInfo info = DamageInfo.FromAttack(_attack, _attacker, point, dir);
+                HitInfo info = HitInfo.FromAttack(_attack, _attacker, point, dir);
                 HitOutcome outcome = hb.ReceiveHit(in info);
                 HitLanded?.Invoke(hb, info, outcome);
             }

@@ -6,7 +6,12 @@ namespace ClankerStudios.DarkPaladin.Combat
     /// <summary>
     /// Poise and stagger, usable by enemies and the paladin. Poise is separate from health:
     /// hits drain poise; at 0 the owner staggers. Poise regenerates after a delay without hits.
-    /// Event-driven: listeners subscribe to Staggered / Recovered / PoiseChanged instead of polling.
+    ///
+    /// Contract with enemy AI (Cortana): the AI only subscribes to these events:
+    ///   Staggered(PoiseComponent self, HitInfo hit)
+    ///   GuardBroken(PoiseComponent self, HitInfo hit)
+    ///   Parried(PoiseComponent attacker, HitInfo hit)   -- fired on the ATTACKER when its attack is parried
+    ///   PoiseRecovered(PoiseComponent self)
     /// </summary>
     [DisallowMultipleComponent]
     public class PoiseComponent : MonoBehaviour
@@ -27,9 +32,11 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Damage multiplier while guard broken.")]
         public float guardBrokenDamageMultiplier = 1.25f;
 
-        public event Action<PoiseComponent> Staggered;
-        public event Action<PoiseComponent> GuardBroken;
-        public event Action<PoiseComponent> Recovered;
+        public event Action<PoiseComponent, HitInfo> Staggered;
+        public event Action<PoiseComponent, HitInfo> GuardBroken;
+        /// <summary>Fired on this component when this character's attack was parried by the defender.</summary>
+        public event Action<PoiseComponent, HitInfo> Parried;
+        public event Action<PoiseComponent> PoiseRecovered;
         public event Action<float, float> PoiseChanged; // current, max
 
         public float CurrentPoise { get; private set; }
@@ -42,6 +49,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         float _stateTimer;     // remaining stagger / guard-broken time
         float _immunityTimer;
         bool _pendingStagger;  // poise broke during hyper armour
+        HitInfo _pendingHit;
 
         void Awake() { CurrentPoise = maxPoise; }
 
@@ -59,7 +67,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                     CurrentPoise = maxPoise;
                     _immunityTimer = CombatTime.FramesToSeconds(staggerImmunityFrames);
                     PoiseChanged?.Invoke(CurrentPoise, maxPoise);
-                    Recovered?.Invoke(this);
+                    PoiseRecovered?.Invoke(this);
                 }
                 return;
             }
@@ -69,7 +77,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_pendingStagger && !HyperArmor)
             {
                 _pendingStagger = false;
-                BeginStagger(staggerFrames);
+                BeginStagger(staggerFrames, _pendingHit);
                 return;
             }
 
@@ -84,8 +92,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             }
         }
 
-        /// <summary>Applies poise damage. Returns true if this caused a stagger.</summary>
-        public bool ApplyPoiseDamage(float amount)
+        /// <summary>Applies poise damage from a hit. Returns true if this caused a stagger.</summary>
+        public bool ApplyPoiseDamage(float amount, in HitInfo hit)
         {
             if (amount <= 0f || IsStaggered || IsGuardBroken) return false;
             _sinceHit = 0f;
@@ -93,23 +101,30 @@ namespace ClankerStudios.DarkPaladin.Combat
             PoiseChanged?.Invoke(CurrentPoise, maxPoise);
 
             if (CurrentPoise > 0f || _immunityTimer > 0f) return false;
-            if (HyperArmor) { _pendingStagger = true; return false; }
-            BeginStagger(staggerFrames);
+            if (HyperArmor) { _pendingStagger = true; _pendingHit = hit; return false; }
+            BeginStagger(staggerFrames, hit);
             return true;
         }
 
         /// <summary>Forces a guard-broken state (axe guard break against a blocking enemy).</summary>
-        public void BreakGuard()
+        public void BreakGuard(in HitInfo hit)
         {
             IsStaggered = false;
             IsGuardBroken = true;
             _pendingStagger = false;
             _stateTimer = CombatTime.FramesToSeconds(guardBrokenFrames);
-            GuardBroken?.Invoke(this);
+            GuardBroken?.Invoke(this, hit);
         }
 
         /// <summary>Forces a stagger of a given length in frames (e.g. perfect parry punish).</summary>
-        public void ForceStagger(int frames) => BeginStagger(frames);
+        public void ForceStagger(int frames, in HitInfo hit) => BeginStagger(frames, hit);
+
+        /// <summary>Called on the attacker's poise component when its attack was parried.</summary>
+        public void NotifyParried(in HitInfo hit, float poiseDamage)
+        {
+            Parried?.Invoke(this, hit);
+            if (poiseDamage > 0f) ApplyPoiseDamage(poiseDamage, in hit);
+        }
 
         public void ResetPoise()
         {
@@ -120,11 +135,11 @@ namespace ClankerStudios.DarkPaladin.Combat
             PoiseChanged?.Invoke(CurrentPoise, maxPoise);
         }
 
-        void BeginStagger(int frames)
+        void BeginStagger(int frames, in HitInfo hit)
         {
             IsStaggered = true;
             _stateTimer = CombatTime.FramesToSeconds(frames);
-            Staggered?.Invoke(this);
+            Staggered?.Invoke(this, hit);
         }
     }
 }

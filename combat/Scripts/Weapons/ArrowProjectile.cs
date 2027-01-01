@@ -22,7 +22,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         float _falloffAtMax;
         int _teamId;
         bool _flying;
-        DamageInfo _info;
+        HitInfo _info;
         readonly RaycastHit[] _hits = new RaycastHit[4];
 
         public bool IsFlying => _flying;
@@ -39,7 +39,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             _falloffAtMax = def.damageAtMaxRange;
             _travelled = 0f;
             _teamId = teamId;
-            _info = new DamageInfo
+            _info = new HitInfo
             {
                 Amount = def.fullDrawDamage * drawScale,
                 PoiseDamage = def.fullDrawPoiseDamage * drawScale,
@@ -88,7 +88,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                 Hurtbox hb = h.collider.GetComponent<Hurtbox>();
                 if (hb != null && hb.TeamId != _teamId)
                 {
-                    DamageInfo info = _info;
+                    HitInfo info = _info;
                     info.Amount *= RangeScale();
                     info.PoiseDamage *= RangeScale();
                     info.Point = h.point;

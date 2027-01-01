@@ -47,6 +47,12 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Riposte window after a perfect parry.")]
         public int riposteWindowFrames = 40;
 
+        [Header("Rig sockets (Epsilon's shared humanoid rig)")]
+        [Tooltip("Socket bone the bound weapon attaches to. Sword/axe: Hand_Prop_R. Bow: Hand_Prop_L (string hand is right).")]
+        public string handSocket = "Hand_Prop_R";
+        [Tooltip("Socket used while the weapon is stowed/dismissed, if shown. Spine_Back_Prop, Hip_L_Prop or Hip_R_Prop.")]
+        public string stowedSocket = "Spine_Back_Prop";
+
         [Header("Handling")]
         [Tooltip("Locomotion scale while attacking (startup/active).")]
         [Range(0f, 1f)] public float attackLocomotionScale = 0f;

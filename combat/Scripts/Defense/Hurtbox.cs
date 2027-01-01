@@ -1,22 +1,29 @@
 using System;
 using UnityEngine;
+using ClankerStudios.DarkPaladin.Core;
 
 namespace ClankerStudios.DarkPaladin.Combat
 {
     /// <summary>
     /// Receives hits on behalf of a character. Put it on the character's hurt collider(s), on the hurtbox layer.
-    /// Resolves, in order: death, dodge i-frames, parry, block/guard break, poise, then routes damage to IDamageable
-    /// (Michael's shared Health). Combat never stores health itself.
-    /// References are cached in Awake; nothing is searched per frame.
+    /// Resolves, in order: death, dodge i-frames, parry, block/guard break (with weakness data), weakness
+    /// multipliers, poise, then routes the resolved damage to Core.IDamageable (Michael's shared Health).
+    /// Combat never stores health and never sets i-frames on Health.
+    /// References are cached in Awake; nothing is searched per frame. The only allocation is a one-time
+    /// parent lookup in Awake.
     /// </summary>
     [DisallowMultipleComponent]
-    public class Hurtbox : MonoBehaviour
+    public class Hurtbox : MonoBehaviour, IDodgeIFrameEvents
     {
-        [Tooltip("Object that holds IDamageable (Health). Empty = search this object and parents once in Awake.")]
-        public GameObject damageableOwner;
+        [Tooltip("Component implementing Core.IDamageable (Michael's Health). Empty = search this object and parents once in Awake.")]
+        public MonoBehaviour damageableSource;
         public PoiseComponent poise;
-        [Tooltip("Optional: the defender's combat controller, for parry and dodge state (paladin, or enemies that parry).")]
+        [Tooltip("Optional: the defender's combat controller, for parry state (paladin, or enemies that parry).")]
         public CombatController defender;
+        [Tooltip("Optional component implementing IWeaknessProfile (e.g. WeaknessProfileHolder). Empty = search parents once.")]
+        public MonoBehaviour weaknessSource;
+        [Tooltip("Optional component implementing IDodgeIFrameEvents (adapter over Engy's dodge i-frame events). Empty = search parents once.")]
+        public MonoBehaviour dodgeIFrameSource;
 
         [Header("Blocking (shield enemies)")]
         public bool canBlock;
@@ -24,35 +31,91 @@ namespace ClankerStudios.DarkPaladin.Combat
         public bool isBlocking;
         [Range(0f, 360f)] public float blockArcDegrees = 120f;
         [Range(0f, 1f)] public float chipDamageFraction = 0f;
+        [Tooltip("Hits coming from beyond this angle around the defender's forward count as side/back.")]
+        [Range(0f, 180f)] public float frontalArcDegrees = 120f;
 
         [Header("Teams")]
         [Tooltip("Hits from an attacker with the same team id are ignored. 0 = player, 1 = enemies.")]
         public int teamId;
 
-        /// <summary>Raised after any hit is resolved: (hurtbox, damage, outcome). Use for VFX/SFX/hit counters.</summary>
-        public event Action<Hurtbox, DamageInfo, HitOutcome> HitResolved;
-        /// <summary>Global event for all hurtboxes, e.g. hit markers or encounter counters. Subscribers must be few and cheap.</summary>
-        public static event Action<Hurtbox, DamageInfo, HitOutcome> AnyHitResolved;
+        /// <summary>Raised after any hit is resolved: (hurtbox, hit, outcome). Use for VFX/SFX/hit counters.</summary>
+        public event Action<Hurtbox, HitInfo, HitOutcome> HitResolved;
+        /// <summary>Global event for all hurtboxes, e.g. hit markers or encounter counters.</summary>
+        public static event Action<Hurtbox, HitInfo, HitOutcome> AnyHitResolved;
+        /// <summary>Forwarded dodge i-frame events (from Engy's controller).</summary>
+        public event Action DodgeIFramesBegan;
+        public event Action DodgeIFramesEnded;
 
         IDamageable _damageable;
         CombatController _localCombat;
+        IWeaknessProfile _weakness;
+        IDodgeIFrameEvents _dodgeSource;
+        bool _dodgeIFrames;
 
         public IDamageable Damageable => _damageable;
         public int TeamId => teamId;
+        public bool DodgeIFramesActive => _dodgeIFrames;
 
         void Awake()
         {
-            GameObject owner = damageableOwner != null ? damageableOwner : gameObject;
-            _damageable = owner.GetComponentInParent<IDamageable>();
+            GameObject owner = damageableSource != null ? damageableSource.gameObject : gameObject;
+            _damageable = damageableSource as IDamageable;
+            if (_damageable == null) _damageable = owner.GetComponentInParent<IDamageable>();
             if (_damageable == null) _damageable = owner.GetComponentInChildren<IDamageable>();
             if (poise == null) poise = GetComponentInParent<PoiseComponent>();
             _localCombat = defender != null ? defender : GetComponentInParent<CombatController>();
+            _weakness = weaknessSource as IWeaknessProfile;
+            if (_weakness == null) _weakness = GetComponentInParent<IWeaknessProfile>();
+            _dodgeSource = dodgeIFrameSource as IDodgeIFrameEvents;
+            if (_dodgeSource == null)
+            {
+                MonoBehaviour[] candidates = GetComponentsInParent<MonoBehaviour>(true);
+                for (int i = 0; i < candidates.Length; i++)
+                {
+                    IDodgeIFrameEvents d = candidates[i] as IDodgeIFrameEvents;
+                    if (candidates[i] != (MonoBehaviour)this && d != null) { _dodgeSource = d; break; }
+                }
+            }
             if (_damageable == null)
-                Debug.LogWarning($"[Combat] Hurtbox on {name} found no IDamageable. Hits will not reduce health until Michael's Health is added.", this);
+                Debug.LogWarning("[Combat] Hurtbox on " + name + " found no Core.IDamageable. Hits will not reduce health until Michael's Health is wired.", this);
+        }
+
+        void OnEnable()
+        {
+            if (_dodgeSource != null)
+            {
+                _dodgeSource.DodgeIFramesBegan += NotifyDodgeIFramesBegan;
+                _dodgeSource.DodgeIFramesEnded += NotifyDodgeIFramesEnded;
+            }
+        }
+
+        void OnDisable()
+        {
+            if (_dodgeSource != null)
+            {
+                _dodgeSource.DodgeIFramesBegan -= NotifyDodgeIFramesBegan;
+                _dodgeSource.DodgeIFramesEnded -= NotifyDodgeIFramesEnded;
+            }
+        }
+
+        /// <summary>Call from an adapter on Engy's dodge i-frame begin event.</summary>
+        public void NotifyDodgeIFramesBegan()
+        {
+            if (_dodgeIFrames) return;
+            _dodgeIFrames = true;
+            DodgeIFramesBegan?.Invoke();
+        }
+
+        /// <summary>Call from an adapter on Engy's dodge i-frame end event.</summary>
+        public void NotifyDodgeIFramesEnded()
+        {
+            if (!_dodgeIFrames) return;
+            _dodgeIFrames = false;
+            DodgeIFramesEnded?.Invoke();
         }
 
         /// <summary>Called by hitboxes and arrows. Returns what happened so the attacker can react.</summary>
-        public HitOutcome ReceiveHit(in DamageInfo hit)
+        public HitOutcome ReceiveHit(in HitInfo hit)
         {
             HitOutcome outcome = Resolve(hit);
             if (outcome != HitOutcome.Ignored)
@@ -63,12 +126,13 @@ namespace ClankerStudios.DarkPaladin.Combat
             return outcome;
         }
 
-        HitOutcome Resolve(in DamageInfo hit)
+        HitOutcome Resolve(in HitInfo hit)
         {
             if (_damageable != null && _damageable.IsDead) return HitOutcome.Ignored;
 
-            // Dodge i-frames.
-            if (_localCombat != null && _localCombat.IsInvulnerable) return HitOutcome.Dodged;
+            // Dodge i-frames (owned by Engy's controller + Michael's Health). Health would ignore the damage
+            // anyway; skipping here also avoids parry/poise side effects during a dodge.
+            if (_dodgeIFrames) return HitOutcome.Dodged;
 
             // Parry.
             if (_localCombat != null && hit.Parryable && !hit.Unblockable)
@@ -78,27 +142,34 @@ namespace ClankerStudios.DarkPaladin.Combat
                     return perfect ? HitOutcome.PerfectParried : HitOutcome.Parried;
             }
 
+            float damageMul = _weakness != null ? _weakness.GetDamageMultiplier(hit.Weapon) : 1f;
+            float poiseMul = _weakness != null ? _weakness.GetPoiseMultiplier(hit.Weapon) : 1f;
             bool guardBroken = false;
-            float amount = hit.Amount;
+            float amount = hit.Amount * damageMul;
+            bool frontal = IsWithinArc(hit, frontalArcDegrees);
 
-            // Block.
-            if (canBlock && isBlocking && !hit.Unblockable && IsFrontal(hit))
+            // Side/back attacks bypass the guard when the weakness profile allows it.
+            bool sideBypass = _weakness != null && _weakness.AttacksFromSideOrBackBypassGuard && !frontal;
+
+            if (canBlock && isBlocking && !hit.Unblockable && !sideBypass && IsWithinArc(hit, blockArcDegrees))
             {
-                if (hit.BreaksGuard)
+                bool canBreak = hit.BreaksGuard &&
+                    (_weakness == null || !_weakness.HasGuardBreakRestriction || _weakness.GuardBreakWeapon == hit.Weapon);
+                if (canBreak)
                 {
                     guardBroken = true;
                     amount *= 0.5f;
                     isBlocking = false;
-                    if (poise != null) poise.BreakGuard();
+                    if (poise != null) poise.BreakGuard(in hit);
                 }
                 else
                 {
                     float chip = amount * chipDamageFraction;
                     if (chip > 0f && _damageable != null)
                     {
-                        DamageInfo chipHit = hit;
-                        chipHit.Amount = chip;
-                        _damageable.ApplyDamage(in chipHit);
+                        DamageInfo chipHit = hit.Damage;
+                        chipHit.amount = chip;
+                        _damageable.TakeDamage(chipHit);
                     }
                     return HitOutcome.Blocked;
                 }
@@ -106,19 +177,18 @@ namespace ClankerStudios.DarkPaladin.Combat
 
             if (poise != null && poise.IsGuardBroken) amount *= poise.guardBrokenDamageMultiplier;
 
-            // Poise before health so a killing blow still reports Killed.
-            if (poise != null && !guardBroken) poise.ApplyPoiseDamage(hit.PoiseDamage);
+            if (poise != null && !guardBroken) poise.ApplyPoiseDamage(hit.PoiseDamage * poiseMul, in hit);
 
             if (_damageable == null) return guardBroken ? HitOutcome.GuardBroken : HitOutcome.Damaged;
 
-            DamageInfo applied = hit;
-            applied.Amount = amount;
-            HitOutcome result = _damageable.ApplyDamage(in applied);
-            if (result == HitOutcome.Killed || result == HitOutcome.Ignored) return result;
+            DamageInfo applied = hit.Damage;
+            applied.amount = amount;
+            _damageable.TakeDamage(applied);
+            if (_damageable.IsDead) return HitOutcome.Killed;
             return guardBroken ? HitOutcome.GuardBroken : HitOutcome.Damaged;
         }
 
-        bool IsFrontal(in DamageInfo hit)
+        bool IsWithinArc(in HitInfo hit, float arcDegrees)
         {
             // Hit direction points from attacker to victim; a frontal hit comes against the defender's forward.
             Vector3 toAttacker = -hit.Direction;
@@ -126,7 +196,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             Vector3 fwd = transform.forward;
             fwd.y = 0f;
             if (toAttacker.sqrMagnitude < 0.0001f) return true;
-            return Vector3.Angle(fwd, toAttacker) <= blockArcDegrees * 0.5f;
+            return Vector3.Angle(fwd, toAttacker) <= arcDegrees * 0.5f;
         }
     }
 }

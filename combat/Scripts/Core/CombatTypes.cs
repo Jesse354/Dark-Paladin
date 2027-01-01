@@ -1,4 +1,5 @@
 using UnityEngine;
+using CoreDamageInfo = ClankerStudios.DarkPaladin.Core.DamageInfo;
 
 namespace ClankerStudios.DarkPaladin.Combat
 {
@@ -46,39 +47,44 @@ namespace ClankerStudios.DarkPaladin.Combat
     }
 
     /// <summary>
-    /// Everything a victim needs to know about one hit. Passed by readonly reference to avoid copies.
+    /// Combat's own hit record. Wraps Michael's shared Core.DamageInfo (amount, source, hit point, hit direction)
+    /// and adds the combat-only data: poise damage, weapon, guard-break and parry flags.
+    /// Health only ever receives the wrapped Core.DamageInfo, with Amount already resolved
+    /// (weakness multipliers, block, guard-break scaling applied).
+    /// Passed by readonly reference to avoid copies.
     /// </summary>
-    public struct DamageInfo
+    public struct HitInfo
     {
-        public float Amount;
+        /// <summary>The shared damage payload. Amount is the raw damage until the Hurtbox resolves it.</summary>
+        public CoreDamageInfo Damage;
         public float PoiseDamage;
         public DamageType Type;
         public WeaponKind Weapon;
         public bool BreaksGuard;
         public bool Parryable;
         public bool Unblockable;
-        public Vector3 Point;
-        /// <summary>Direction the hit travelled, from attacker toward victim (normalized).</summary>
-        public Vector3 Direction;
-        public GameObject Attacker;
         public int AttackId;
 
-        public static DamageInfo FromAttack(AttackDefinition attack, GameObject attacker, Vector3 point, Vector3 direction)
+        public float Amount { get => Damage.amount; set => Damage.amount = value; }
+        public Vector3 Point { get => Damage.hitPoint; set => Damage.hitPoint = value; }
+        /// <summary>Direction the hit travelled, from attacker toward victim (normalized).</summary>
+        public Vector3 Direction { get => Damage.hitDirection; set => Damage.hitDirection = value; }
+        public GameObject Attacker { get => Damage.source; set => Damage.source = value; }
+
+        public static HitInfo FromAttack(AttackDefinition attack, GameObject attacker, Vector3 point, Vector3 direction)
         {
-            return new DamageInfo
+            var hit = new HitInfo
             {
-                Amount = attack.damage,
                 PoiseDamage = attack.poiseDamage,
                 Type = DamageType.Melee,
                 Weapon = attack.weapon,
                 BreaksGuard = attack.breaksGuard,
                 Parryable = attack.parryable,
                 Unblockable = attack.unblockable,
-                Point = point,
-                Direction = direction,
-                Attacker = attacker,
                 AttackId = attack.attackId
             };
+            hit.Damage = new CoreDamageInfo { amount = attack.damage, source = attacker, hitPoint = point, hitDirection = direction };
+            return hit;
         }
     }
 }
