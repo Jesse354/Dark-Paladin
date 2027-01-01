@@ -33,7 +33,7 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         [Header("Dodge (input, movement and i-frames owned by Engy's ThirdPersonController)")]
         [Tooltip("Fallback length of the Dodge state, used only if ControllerCombatBridge is not reporting the controller's dodge state.")]
-        public int dodgeFallbackFrames = 30;
+        public int dodgeFallbackFrames = 24;
 
         [Header("Input buffering")]
         public int bufferFrames = 12;
@@ -172,7 +172,15 @@ namespace ClankerStudios.DarkPaladin.Combat
                 case CombatState.ParryRecovery: TickParry(); break;
                 case CombatState.Dodge: TickDodge(); break;
                 case CombatState.Stagger:
-                case CombatState.GuardBroken: break; // ended by PoiseComponent.Recovered
+                case CombatState.GuardBroken:
+                    // Normally ended by PoiseComponent.PoiseRecovered. ResetPoise() is silent, so leave the state here too.
+                    if (poise != null && !poise.IsStaggered && !poise.IsGuardBroken)
+                    {
+                        if (anim != null) anim.SetGuardBroken(false);
+                        if (_motor != null) _motor.SetLocomotionScale(1f);
+                        ChangeState(CombatState.Idle);
+                    }
+                    break;
                 case CombatState.BowAim:
                 case CombatState.BowDraw:
                 case CombatState.BowRelease: TickBow(dt); break;

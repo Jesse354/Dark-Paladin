@@ -4,7 +4,7 @@ namespace ClankerStudios.DarkPaladin.Combat
 {
     /// <summary>
     /// Bow tuning. Kept separate from WeaponDefinition so melee weapons don't carry bow fields.
-    /// Defaults: effective range 35 m, max range 60 m, full draw 36 frames.
+    /// Defaults: effective range 35 m, max range 60 m, full draw 48 frames (0.8 s, locked by Jesse).
     /// </summary>
     [CreateAssetMenu(menuName = "Dark Paladin/Combat/Bow", fileName = "Bow_Bound")]
     public class BowDefinition : ScriptableObject
@@ -12,8 +12,8 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Header("Timing (frames at 60 fps)")]
         public int enterAimFrames = 12;
         public int nockFrames = 10;
-        [Tooltip("Frames from start of draw to full draw.")]
-        public int fullDrawFrames = 36;
+        [Tooltip("Frames from start of draw to full draw. 48 frames = 0.8 s at 60 fps (locked). Damage and arrow speed scale linearly from minDrawToFire (14.4 f) to this.")]
+        public int fullDrawFrames = 48;
         public int releaseFrames = 2;
         public int followThroughFrames = 12;
         public int exitAimFrames = 10;
@@ -44,5 +44,12 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Range(0f, 30f)] public float lockOnAimAssistDegrees = 6f;
 
         public int AimToFullDrawFrames => enterAimFrames + nockFrames + fullDrawFrames;
+
+        /// <summary>Damage (and poise) multiplier for a draw fraction; 0 if the draw is too short to fire.</summary>
+        public float GetDrawDamageScale(float drawFraction)
+        {
+            if (drawFraction < minDrawToFire) return 0f;
+            return Mathf.Lerp(minDrawDamageScale, 1f, Mathf.InverseLerp(minDrawToFire, 1f, drawFraction));
+        }
     }
 }

@@ -126,13 +126,23 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (poiseDamage > 0f) ApplyPoiseDamage(poiseDamage, in hit);
         }
 
+        /// <summary>
+        /// Full reset for checkpoint restore or respawn: full poise, no stagger, no guard break,
+        /// all timers and pending stagger cleared, hyper armour off.
+        /// Fires no events, so AI and UI do not react as if the character had just recovered.
+        /// Safe to call repeatedly and before or after Awake. Subscribers should re-read the state if needed.
+        /// </summary>
         public void ResetPoise()
         {
             CurrentPoise = maxPoise;
             IsStaggered = false;
             IsGuardBroken = false;
+            HyperArmor = false;
             _pendingStagger = false;
-            PoiseChanged?.Invoke(CurrentPoise, maxPoise);
+            _pendingHit = default(HitInfo);
+            _sinceHit = 0f;
+            _stateTimer = 0f;
+            _immunityTimer = 0f;
         }
 
         void BeginStagger(int frames, in HitInfo hit)

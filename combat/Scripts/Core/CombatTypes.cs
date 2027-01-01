@@ -3,8 +3,14 @@ using CoreDamageInfo = ClankerStudios.DarkPaladin.Core.DamageInfo;
 
 namespace ClankerStudios.DarkPaladin.Combat
 {
-    /// <summary>The three bound weapons. The paladin carries one at a time.</summary>
-    public enum WeaponKind { Sword = 0, Axe = 1, Bow = 2 }
+    /// <summary>
+    /// Weapon type of a hit. Sword, Axe and Bow are the paladin's bound weapons (the paladin carries one at a time).
+    /// Values from 10 up are enemy-only attack types and are never selectable by the paladin.
+    /// </summary>
+    public enum WeaponKind { Sword = 0, Axe = 1, Bow = 2, EnemyMelee = 10, EnemyRanged = 11, EnemyMagic = 12 }
+
+    /// <summary>Teams. Same numeric values as the int teamId fields on Hurtbox, HitboxController and BowController.</summary>
+    public enum CombatTeam { Player = 0, Enemy = 1 }
 
     public enum AttackStrength { Light, Heavy }
 
@@ -70,6 +76,36 @@ namespace ClankerStudios.DarkPaladin.Combat
         /// <summary>Direction the hit travelled, from attacker toward victim (normalized).</summary>
         public Vector3 Direction { get => Damage.hitDirection; set => Damage.hitDirection = value; }
         public GameObject Attacker { get => Damage.source; set => Damage.source = value; }
+
+        /// <summary>
+        /// Builds an enemy hit without an AttackDefinition. Send it to the target's Hurtbox.ReceiveHit.
+        /// Required: source, damage, poiseDamage, hitPoint, hitDirection (normalized internally; zero stays zero).
+        /// Defaults: parryable = true, guardBreak = false, weaponType = WeaponKind.EnemyMelee.
+        /// Always defaulted: BreaksGuard = guardBreak, Unblockable = false, AttackId = 0.
+        /// Type = Arrow for EnemyRanged/Bow, Ability for EnemyMagic, else Melee. Arrows are never parryable.
+        /// For an unblockable attack, set Unblockable = true on the returned struct.
+        /// </summary>
+        public static HitInfo FromEnemyAttack(GameObject source, float damage, float poiseDamage, Vector3 hitPoint, Vector3 hitDirection,
+            bool parryable = true, bool guardBreak = false, WeaponKind weaponType = WeaponKind.EnemyMelee)
+        {
+            DamageType type = DamageType.Melee;
+            if (weaponType == WeaponKind.EnemyRanged || weaponType == WeaponKind.Bow) type = DamageType.Arrow;
+            else if (weaponType == WeaponKind.EnemyMagic) type = DamageType.Ability;
+
+            var hit = new HitInfo
+            {
+                PoiseDamage = Mathf.Max(0f, poiseDamage),
+                Type = type,
+                Weapon = weaponType,
+                BreaksGuard = guardBreak,
+                Parryable = parryable && type != DamageType.Arrow,
+                Unblockable = false,
+                AttackId = 0
+            };
+            Vector3 dir = hitDirection.sqrMagnitude > 0.0001f ? hitDirection.normalized : Vector3.zero;
+            hit.Damage = new CoreDamageInfo { amount = Mathf.Max(0f, damage), source = source, hitPoint = hitPoint, hitDirection = dir };
+            return hit;
+        }
 
         public static HitInfo FromAttack(AttackDefinition attack, GameObject attacker, Vector3 point, Vector3 direction)
         {

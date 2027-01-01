@@ -95,7 +95,7 @@ namespace ClankerStudios.DarkPaladin.Combat
                 return false;
             }
             float t = Mathf.InverseLerp(definition.minDrawToFire, 1f, draw);
-            float damageScale = Mathf.Lerp(definition.minDrawDamageScale, 1f, t);
+            float damageScale = definition.GetDrawDamageScale(draw);
             float speed = Mathf.Lerp(definition.minArrowSpeed, definition.maxArrowSpeed, t);
 
             ArrowProjectile arrow = GetPooledArrow();

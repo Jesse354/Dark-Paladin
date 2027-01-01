@@ -21,9 +21,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         public static readonly int PhaseHash = Animator.StringToHash("AttackPhase");
         public static readonly int ParryTriggerHash = Animator.StringToHash("ParryTrigger");
         public static readonly int ParrySuccessTriggerHash = Animator.StringToHash("ParrySuccessTrigger");
-        public static readonly int DodgeTriggerHash = Animator.StringToHash("DodgeTrigger");
-        public static readonly int DodgeXHash = Animator.StringToHash("DodgeX");
-        public static readonly int DodgeYHash = Animator.StringToHash("DodgeY");
+        public static readonly int DashTriggerHash = Animator.StringToHash("Dash");
+        public static readonly int DashXHash = Animator.StringToHash("DashX");
+        public static readonly int DashYHash = Animator.StringToHash("DashY");
         public static readonly int StaggerTriggerHash = Animator.StringToHash("StaggerTrigger");
         public static readonly int GuardBrokenHash = Animator.StringToHash("GuardBroken");
         public static readonly int HitTriggerHash = Animator.StringToHash("HitTrigger");
@@ -54,12 +54,12 @@ namespace ClankerStudios.DarkPaladin.Combat
         public void PlayParry() { if (animator) animator.SetTrigger(ParryTriggerHash); }
         public void PlayParrySuccess() { if (animator) animator.SetTrigger(ParrySuccessTriggerHash); }
 
-        public void PlayDodge(Vector2 localDir)
+        public void PlayDash(Vector2 localDir)
         {
             if (!animator) return;
-            animator.SetFloat(DodgeXHash, localDir.x);
-            animator.SetFloat(DodgeYHash, localDir.y);
-            animator.SetTrigger(DodgeTriggerHash);
+            animator.SetFloat(DashXHash, localDir.x);
+            animator.SetFloat(DashYHash, localDir.y);
+            animator.SetTrigger(DashTriggerHash);
         }
 
         public void PlayStagger() { if (animator) animator.SetTrigger(StaggerTriggerHash); }

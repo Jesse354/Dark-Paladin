@@ -134,8 +134,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             // anyway; skipping here also avoids parry/poise side effects during a dodge.
             if (_dodgeIFrames) return HitOutcome.Dodged;
 
-            // Parry.
-            if (_localCombat != null && hit.Parryable && !hit.Unblockable)
+            // Parry. Arrows can never be parried, whoever fired them; the defender must dodge.
+            if (_localCombat != null && hit.Parryable && !hit.Unblockable && hit.Type != DamageType.Arrow)
             {
                 bool perfect;
                 if (_localCombat.TryParryIncoming(hit, out perfect))

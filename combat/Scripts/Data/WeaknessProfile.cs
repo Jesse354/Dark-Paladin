@@ -48,6 +48,9 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 case WeaponKind.Axe: return axeDamageMultiplier;
                 case WeaponKind.Bow: return bowDamageMultiplier;
+                case WeaponKind.EnemyMelee:
+                case WeaponKind.EnemyRanged:
+                case WeaponKind.EnemyMagic: return 1f;
                 default: return swordDamageMultiplier;
             }
         }
@@ -58,6 +61,9 @@ namespace ClankerStudios.DarkPaladin.Combat
             {
                 case WeaponKind.Axe: return axePoiseMultiplier;
                 case WeaponKind.Bow: return bowPoiseMultiplier;
+                case WeaponKind.EnemyMelee:
+                case WeaponKind.EnemyRanged:
+                case WeaponKind.EnemyMagic: return 1f;
                 default: return swordPoiseMultiplier;
             }
         }
