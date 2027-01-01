@@ -19,6 +19,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Index sent to the animator (AttackIndex) to pick the clip.")]
         public int animationIndex;
 
+        [Tooltip("Animation clip name, matching the FBX file name without extension. Informational reference for Animator setup.")]
+        public string animationClipName = "";
+
         [Header("Timing (frames at 60 fps)")]
         [Min(0)] public int startupFrames = 10;
         [Min(1)] public int activeFrames = 4;

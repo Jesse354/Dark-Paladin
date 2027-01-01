@@ -55,10 +55,33 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 2. Add Michael's Health to the paladin. It must implement `Core.IDamageable`.
 3. Add hurt colliders (children) with `Hurtbox`: team 0, `poise` = paladin poise. Leave `dodgeIFrameSource` empty when using `ControllerCombatBridge`, so i-frame events are not forwarded twice.
 4. Add a child with `HitboxController` (team 0). Set `hurtboxMask` to the enemy hurtbox layer.
-5. Assign `WeaponLoadout.sword/axe/bowWeapon` and `BowController.definition`. Create assets with **Assets > Create > Dark Paladin > Combat > ...**.
+5. Assign `WeaponLoadout.sword/axe/bowWeapon` and `BowController.definition` (see Pipeline-test assets below), or create assets manually with **Assets > Create > Dark Paladin > Combat > ...**.
 6. Provide an `ICombatInput` implementation (inspector field `inputProvider`, or `SetInput`).
 7. Add `ControllerCombatBridge` to the paladin root, next to Engy's `ThirdPersonController`. It finds the controller, combat and hurtboxes automatically, or assign them in the inspector. It subscribes in `OnEnable` and unsubscribes in `OnDisable`. It is the only combat file that references `ThirdPersonController`.
 8. Bow: assign an arrow prefab with `ArrowProjectile` (placeholder). The pool of 16 is created in Awake.
+9. Attach the bow model to `Hand_Prop_L` with zero local position and identity local rotation, and add `BowStringRig` to the bow model root (see Bowstring below).
+
+## Pipeline-test assets
+Copy `combat/Editor/` (including its assembly definition) into the Unity project, for example `Assets/_Project/Scripts/Editor/Combat/`. Do not copy `combat/Tests/` into Unity; it is a standalone test.
+Use **Clanker Studios > Combat > Create Pipeline-Test Assets**. This creates six linked assets in `Assets/Combat/Data/`:
+- `Attack_Sword_Light1.asset` and `Attack_Axe_HeavyOverhead.asset`
+- `Bow_Bound.asset`
+- `Weapon_Sword.asset`, `Weapon_Axe.asset` and `Weapon_Bow.asset`
+
+Running it again updates the same assets in place and keeps their GUIDs. It overwrites the preset values with those in `CombatPresetValues`; later entries in the sword combo are kept. If a destination already contains a different type of asset, it stops before changing anything.
+Assign the three weapon assets to `WeaponLoadout.sword`, `axe` and `bowWeapon`, and `Bow_Bound` to both `WeaponLoadout.bow` and `BowController.definition`. The assets store the FBX clip names (`animationClipName` on attacks, the bow clip-name fields on `BowDefinition`) as references for Animator setup; they do not build the Animator controller.
+
+Attach each weapon model with `WeaponDefinition.AttachToHandSocket(model, socket)`, or set its local position and Euler rotation from `handSocketLocalPosition` and `handSocketLocalEulerAngles`. All three presets use zero position and identity rotation.
+
+## Bowstring (`BowStringRig`)
+Add `BowStringRig` (`combat/Scripts/Weapons/BowStringRig.cs`) to the **bow model root**, and parent that model to `Hand_Prop_L` with identity local rotation. Epsilon's correction (art commit `bcb9934`) fixed the baked left-hand animation, so do **not** add a 180° rotation. The bow root uses the socket's axes: −X toward the target, +X toward the archer, +Z toward the upper limb, and −Y toward the archer's left.
+- **Controller:** assign `bowController` to the paladin's `BowController`. If empty, it looks in parents. For a bow spawned later, call `BowStringRig.Bind(controller)`. On initialization and binding, the rig copies string and arrow positions from the controller's `BowDefinition`. Without one, it uses its own defaults.
+- **Primary mode:** the final bow has a bone **`Bow_Nock`**, with the string skinned to it. `BowStringRig` finds `Bow_Nock` under the bow model automatically (including inactive children). To use a different transform, assign the serialized **Bow Nock** field (`bowNock`). In both modes the resting string is at (+0.17, 0, 0) m; an optional `stringRest` transform overrides that. Place the modeled `Bow_Nock` at this same position.
+- **Placeholder fallback:** if there is no `Bow_Nock`, add a `LineRenderer` with a material to the bow model and assign it to `fallbackLine` (or leave it on the same object). The line has three points: top tip, nock, bottom tip. It uses `Bow_Tip_Top` and `Bow_Tip_Bottom` (or assigned `topTip` and `bottomTip`); if either is missing, it uses (+0.17, 0, +0.72) or (+0.17, 0, −0.72) m. If a nock exists, an assigned fallback line is disabled.
+- **Draw hand:** by default the string follows the midpoint of **`Index_03_R`** and **`Middle_03_R`**, Epsilon's nock contact point. If those fingers are missing, it finds **`Hand_Prop_R`**. Assign `stringGrip` to override either. During draw and hold the nock follows this point, clamped to `maxDrawLength` (default 0.55 m from rest).
+- **Arrow visual:** assign `arrowVisual` to a separate visual-only arrow, not the pooled `ArrowProjectile`. Its pivot should be the arrow's nock end, with local +Z toward the tip. It is shown only during draw and hold, placed on the nock and pointed through the arrow rest at (0, −0.035, 0) m, 3.5 cm to the archer's left of the riser. An optional `arrowRest` transform overrides that point. Place `BowController.arrowSpawn` at the same arrow rest. Hide or remove any static string from placeholder models.
+- On `BowController.ArrowReleased` the string snaps back over `releaseDuration` (0.12 s) with a damped oscillation. Cancelled shots and interruptions also return it to rest.
+- The rig runs in `LateUpdate` and allocates nothing per frame. Do not animate `Bow_Nock` in the character clips, because the rig drives it. Check in Unity that the imported axes match: while aiming, the string must be between the riser and the archer's chest.
 
 ## Enemy setup
 - Michael's Health + `PoiseComponent` + hurt collider(s) with `Hurtbox` (team 1).
@@ -80,7 +103,7 @@ Copy `combat/Scripts/` into the Unity project under Engy's shared assembly, e.g.
 | Bound axe | `Hand_Prop_R` | `Spine_Back_Prop` |
 | Bound bow | `Hand_Prop_L` (string hand is right) | `Spine_Back_Prop` |
 
-Defaults live in `WeaponDefinition.handSocket` / `stowedSocket`; set the bow asset to `Hand_Prop_L`. `WeaponLoadout.CurrentHandSocket` returns the current one.
+Defaults live in `WeaponDefinition.handSocket` / `stowedSocket`; the bow preset sets `Hand_Prop_L`. `WeaponLoadout.CurrentHandSocket` returns the current one.
 
 Bones used by the procedural animation layers (see design doc): `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `Shoulder_L/R`, `UpperArm_L/R`, `LowerArm_L/R`, `Hand_L/R`, `UpperLeg_L/R`, `LowerLeg_L/R`, `Foot_L/R`, `Toes_L/R`.
 

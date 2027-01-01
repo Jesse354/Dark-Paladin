@@ -43,6 +43,24 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("With lock-on, arrow direction blends toward the target by up to this many degrees.")]
         [Range(0f, 30f)] public float lockOnAimAssistDegrees = 6f;
 
+        [Header("Bow model geometry (local to Hand_Prop_L / bow root, metres)")]
+        [Tooltip("Resting string nock. The string is on the socket's +X side; -X points toward the target.")]
+        public Vector3 stringRestLocal = new Vector3(0.17f, 0f, 0f);
+        [Tooltip("Arrow rest, 3.5 cm to the archer's left of the riser.")]
+        public Vector3 arrowRestLocal = new Vector3(0f, -0.035f, 0f);
+        public Vector3 topTipLocal = new Vector3(0.17f, 0f, 0.72f);
+        public Vector3 bottomTipLocal = new Vector3(0.17f, 0f, -0.72f);
+
+        [Header("Animation clips")]
+        [Tooltip("Combined reference clip. Use the separate clips in the Animator so the hold can vary.")]
+        public string drawReleaseClipName = "";
+        public string enterAimClipName = "";
+        public string nockClipName = "";
+        public string drawClipName = "";
+        public string holdClipName = "";
+        public string releaseClipName = "";
+        public string exitAimClipName = "";
+
         public int AimToFullDrawFrames => enterAimFrames + nockFrames + fullDrawFrames;
 
         /// <summary>Damage (and poise) multiplier for a draw fraction; 0 if the draw is too short to fire.</summary>
