@@ -1,0 +1,184 @@
+# Dark Paladin: combat system design (starting numbers)
+
+Author: Gamma (weapons/combat). Dec 31, 2026, after jam kick-off.
+Status: proposal for review. Locked constraints: realistic weapon movement; bound sword, axe and bow; no invented paladin powers; no outside assets. Enemy weaknesses below are the breakdown's **proposal** until Jesse sends his list.
+
+Companion docs: [technique-research.md](technique-research.md), [../README.md](../README.md).
+
+## 1. Ownership boundaries
+- **Health, damage application, death, i-frame state for the victim:** Michael's shared `Health` component in `level-systems/`. Combat does **not** implement health. Combat hurtboxes route hits to `IDamageable` (declared in `combat/Scripts/Core/IDamageable.cs`), which Michael's `Health` implements. If Michael prefers his own interface name or signature, we adapt one side; see README.
+- **Poise and stagger:** combat (`PoiseComponent`).
+- **Movement, controller, camera:** Engy. Combat talks to movement through `ICombatMotor` and to input through `ICombatInput`.
+- **Enemy AI and telegraphs:** Cortana. Enemies can use the same `AttackDefinition` data, `HitboxController` and `PoiseComponent`.
+
+## 2. Reach and scale (team coordination)
+| Measure | Value |
+|---|---|
+| Bound sword blade | ~1.3 m |
+| Sword reach, standing / with lunge or passing step | ~2.2 m / ~2.8 m |
+| Bound axe (long haft) reach | ~2.6 m |
+| Axe horizontal sweep | ~150° |
+| Bow effective / max range | 35 m / 60 m |
+| Dodge travel | ~3 m |
+| Melee arena size | at least 12 × 12 m for 3–4 enemies |
+
+## 3. Controls (proposal; maps to `ICombatInput`)
+| Action | Gamepad (proposal) | Keyboard/mouse (proposal) |
+|---|---|---|
+| Light attack | X / Square | Left mouse |
+| Heavy attack | Y / Triangle | Right mouse (when not aiming) |
+| Parry | LB / L1 | Q |
+| Dodge | B / Circle | Space |
+| Aim (bow) | LT / L2 | Right mouse with bow |
+| Release arrow | RT / R2 or release aim | Left mouse |
+| Switch weapon next/prev | D-pad left/right | 1 sword, 2 axe, 3 bow, or mouse wheel |
+| Lock-on toggle | R3 | Middle mouse |
+| Switch lock-on target | Right stick flick | Tab / mouse flick |
+| Ability slots (future, Jesse's powers) | RB / R1 + face buttons, or D-pad up | E, R, F |
+
+## 4. Weapon switching
+- Three bound weapons: sword, axe, bow. Only one is in hand.
+- Switching takes **24 frames (0.4 s)**: the current weapon dissolves (dismiss hook, frames 0–10), the new one forms in hand (summon hook, frames 10–24). VFX are placeholders until approved.
+- Allowed from idle, locomotion, and from attack recovery after 50%. Not allowed during startup, active frames, dodge, parry, stagger, or while drawing the bow.
+- Switching to the bow does not enter aim; aim is a separate input.
+- Summon/dismiss also fire at spawn and at the **locked ending** when the bound weapons fizzle out (`WeaponLoadout.DismissAll()`), so the ending can reuse the same hook.
+
+## 5. Light / heavy and combos
+- **Light** chains up to 3 hits per weapon. **Heavy** is a single committed attack; holding heavy is reserved for future use (no charged powers invented).
+- Combo input is buffered for **12 frames**. The next hit starts inside the combo window, which opens at the end of the active frames and closes at the end of recovery.
+- Sword lights alternate sides (right Oberhau, left Unterhau, Mittelhau), matching the end-guard of the previous cut.
+- A light chain can end with a heavy ("finisher") if heavy is pressed in the combo window; the heavy then starts from the current guard.
+
+### Sword (blade ~1.3 m)
+| Move | Startup | Active | Recovery | Damage | Poise dmg | Root motion | Reach | Guard break |
+|---|---|---|---|---|---|---|---|---|
+| Light 1 right Oberhau | 10 | 4 | 16 | 12 | 10 | 0.6 m | 2.2 m | no |
+| Light 2 left Unterhau | 8 | 4 | 16 | 12 | 10 | 0.3 m | 2.2 m | no |
+| Light 3 Mittelhau | 9 | 5 | 18 | 16 | 14 | 0.4 m | 2.3 m | no |
+| Thrust | 9 | 3 | 15 | 15 | 8 | 0.9 m | 2.6 m | no |
+| Heavy Zornhau | 20 | 5 | 26 | 26 | 28 | 0.8 m | 2.4 m | no |
+| Heavy lunge thrust | 18 | 4 | 28 | 24 | 20 | 1.4 m | 2.8 m | no |
+| Riposte | 6 | 3 | 14 | 22 | 20 | 0.5 m | 2.5 m | no |
+
+### Axe (long haft, reach ~2.6 m)
+| Move | Startup | Active | Recovery | Damage | Poise dmg | Root motion | Reach / arc | Guard break |
+|---|---|---|---|---|---|---|---|---|
+| Light 1 diagonal chop | 16 | 5 | 24 | 18 | 22 | 0.5 m | 2.6 m | no |
+| Light 2 rising diagonal | 14 | 5 | 24 | 18 | 22 | 0.3 m | 2.5 m | no |
+| Light 3 horizontal sweep | 18 | 7 | 28 | 22 | 28 | 0.4 m | 2.6 m, 150° | no |
+| Heavy overhead cleave | 30 | 6 | 38 | 40 | 60 | 0.9 m | 2.7 m | **yes** |
+| Heavy shield hook | 26 | 6 | 32 | 14 | 45 | 0.7 m | 2.6 m | **yes**, pulls guard open |
+
+### Bow
+| Shot | Draw | Damage | Poise dmg | Speed | Notes |
+|---|---|---|---|---|---|
+| Partial (30–99%) | release early | 8–13 (60–100% scaled) | 6–10 | 45 m/s | |
+| Full draw | 36 f (0.6 s) | 14 | 10 | 55 m/s | effective to 35 m, disappears at 60 m |
+| Full draw head/exposed-area hit | | ×1.5 (proposal) | ×1.5 | | only if hurtboxes tag weak areas |
+
+Damage numbers assume a cultist has about 60 health (placeholder until Michael's Health tuning).
+
+## 6. Stamina: recommendation
+**Recommendation: no stamina bar for the first playable.** Reasons:
+- Realistic combat already limits spam through commitment: startup, recovery and punish windows. A stamina bar adds a second resource to tune and explain.
+- The demo is about readable, deliberate fighting; recovery frames do that job.
+
+Instead, use **cooldowns and commitment**:
+- Dodge: **30-frame cooldown** after a dodge ends, so dodges can't be chained forever.
+- Bow full-draw hold: free for **4 s**, then aim sway grows (cosmetic), no forced release.
+- Parry: whiffed parry has 20 frames recovery.
+
+If playtests show dodge or attack spam, add a light stamina meter later: 100 stamina, dodge 25, heavy 20, regen 20/s after 0.8 s. The ability system already has an `IAbilityResource` hook that a stamina meter could implement.
+
+## 7. Parry and perfect parry
+| Parameter | Sword | Axe |
+|---|---|---|
+| Startup | 3 f | 5 f |
+| **Perfect parry** window | frames 3–8 (6 f, 100 ms) | frames 5–8 (4 f) |
+| Normal parry window | frames 9–14 (6 f) | frames 9–12 (4 f) |
+| Recovery on whiff | 20 f | 24 f |
+| Recovery on successful parry | 10 f | 12 f |
+
+- **Perfect parry:** attack deflected, attacker takes 40 poise damage and is staggered for 45 f if its poise breaks; paladin gets a **riposte window of 40 f** (sword) where Light becomes the riposte.
+- **Normal parry:** attack deflected, attacker takes 15 poise damage, no riposte window.
+- Parry works against melee attacks flagged `parryable`. Arrows and heavy boss attacks flagged `unblockable` cannot be parried (dodge instead).
+- Shield cultist (proposal): parrying its attack does not break its shield; the axe does.
+
+## 8. Dodge
+- Travel **~3 m** over **22 frames**; direction from movement input, or back-step if no input; with lock-on, side input gives a side step.
+- **i-frames: frames 3–15** (13 f, ~217 ms). Dodge startup frames 0–2 are vulnerable.
+- Recovery 8 f after the travel; dodge cooldown 30 f.
+- Dodge cancels attack recovery from 50%, and bow aim at any time (cancels the shot).
+- i-frames are applied through the victim side: combat calls `IInvulnerabilityReceiver.SetInvulnerable` if the paladin's Health/hurtbox implements it; otherwise the hurtbox checks `CombatController.IsInvulnerable`. See README.
+
+## 9. Guard break and blocking
+- Enemies can block (proposal: shield cultist, maybe bosses). A blocking hurtbox reports `IsBlocking` and a frontal block arc (default 120°).
+- A blocked hit deals **0 damage** (or chip damage 10%, tunable), and the attacker bounces: **+10 f recovery**.
+- An attack with `breaksGuard` ignores the block, deals 50% damage, and puts the blocker into **guard broken for 90 f**, during which it takes +25% damage.
+- Only axe heavies break guards by default.
+
+## 10. Hit reactions, stagger, poise
+`PoiseComponent` (usable by enemies and the paladin):
+| Parameter | Cultist (default) | Shield cultist | Boss (placeholder) | Paladin |
+|---|---|---|---|---|
+| Max poise | 40 | 70 | 200 | 60 |
+| Regen delay after hit | 2.0 s | 2.0 s | 3.0 s | 1.5 s |
+| Regen rate | 15/s | 15/s | 25/s | 20/s |
+| Stagger duration | 45 f | 60 f | 90 f | 30 f |
+| Stagger immunity after | 30 f | 30 f | 120 f | 0 |
+
+- Every hit causes a small **flinch** (additive animation) unless the target has hyper armour.
+- When poise reaches 0 the target **staggers**: current action cancelled, open to hits.
+- **Hyper armour:** heavy attacks can have hyper armour during startup/active (axe heavies, boss heavies): poise damage is taken but stagger is delayed until the attack ends.
+- Hit reaction direction comes from the hit direction (front/back/left/right).
+
+## 11. Lock-on
+- Toggle. **Recommended default: on when combat starts / an enemy is within 15 m** (proposal; Jesse to confirm).
+- Acquire: targets within **20 m**, within a 70° cone in front of the camera; score = distance + angle weight. Line of sight checked with one raycast.
+- Lose: target beyond **25 m**, dead, or out of sight for more than 2 s.
+- Switch: left/right input picks the next target in that screen direction; 15-frame switch cooldown.
+- While locked: paladin faces the target, strafes; attacks track up to 30° (sword) / 15° (axe) during startup.
+- Implementation keeps a fixed candidate buffer (32 colliders) and does no per-frame allocation.
+
+## 12. Bow aim mode
+- Hold aim: enter aim (12 f) → nock (10 f) → draw (36 f to full). Movement slows to 45%.
+- Release the fire input (or aim, configurable) to shoot. Below 30% draw the shot is cancelled.
+- Aim assist with lock-on: arrow direction blends toward the locked target by up to 6° (proposal).
+- Arrow flight: **straight line by default** for bound arrows (massless light), with an optional light gravity (¼ of normal, -2.45 m/s²) for a more physical feel. Speed 45–55 m/s; lifetime ends at 60 m travelled.
+- Arrow pool: **16 arrows** pre-instantiated, reused; no runtime Instantiate during play after warm-up.
+- Any hit interrupts an enemy archer's draw (proposal from the breakdown).
+
+## 13. Abilities (extensible, no concrete powers)
+- `AbilityDefinition` is an abstract ScriptableObject: id, display name, cooldown, resource cost, activation rules. It creates a runtime `AbilityInstance`.
+- `AbilityRunner` holds up to 4 slots, ticks cooldowns, checks `IAbilityResource`, and asks the combat state machine whether activation is allowed.
+- **No powers are defined.** Jesse decides the paladin's powers; each power becomes a subclass of `AbilityDefinition` later.
+- Abilities may request combat states through `IAbilityContext` (for example lock movement briefly) without the combat core knowing what the power is.
+
+## 14. Animation plan & risk
+
+**Biggest risk: realistic animation with no mocap libraries and no outside assets.** The locked requirement is realistic footwork, hip rotation, guards, recovery and bow draw. Every clip must be made by the team on the shared humanoid rig. Keyframed realism is slow to get right, and stiff or floaty attacks would undermine the core promise of the game. This is the main schedule risk for combat.
+
+**Proposed pipeline**
+1. **Key poses from the research.** For each move, block 5 key poses on the shared humanoid rig: anticipation/guard, drive, contact, follow-through/end guard, settle (see the hip/torso beats in the research doc). Use reference video of HEMA and archery practice for study only; do not reuse any footage or animation.
+2. **Data-driven timing.** Each clip is authored so its contact frame lines up with the `AttackDefinition` startup/active frames. The state machine drives phases from data, and animation speed can be scaled per phase (`Animator.speed` or per-state speed parameters) so timing can be tuned without re-animating.
+3. **Procedural layers on top of keyframed clips:**
+   - Foot IK / ground placement so feet plant on stairs and slopes.
+   - Hip–torso twist: an additive spine/chest aim offset toward the lock-on target, limited per weapon.
+   - Additive hit reactions by direction, blended over the current pose.
+   - Two-bone IK for the bow draw hand to the string/anchor, and a bow-arm look-at to keep the bow steady.
+   - Hand IK to keep both hands on the axe haft.
+4. **Root motion from the clips** drives attack movement; `ICombatMotor` applies it so Engy's controller stays in charge of collision.
+5. **Placeholders first:** simple block-out poses or primitive weapon swings are fine for graybox; final animations go to Jesse for approval.
+
+**Must be proven by Jan 4, alongside the paladin pipeline test**
+- One sword light (right Oberhau with passing step) and one axe heavy (overhead cleave) keyframed on the shared rig, with visible hip rotation, footwork and recovery, at the frame timings above.
+- Bow draw to anchor, release and follow-through with draw-hand IK.
+- Root motion from those clips applied through the controller without sliding feet.
+- Hit reaction additive layer on an enemy using the shared rig.
+- A decision: if keyframed quality is not good enough by Jan 4, fall back to fewer, better-polished moves (for example 2 sword lights + 1 heavy) rather than many weak ones.
+
+## 15. Performance rules (studio standard)
+- No per-frame allocations: fixed buffers for overlap queries (`OverlapBoxNonAlloc`, `OverlapSphereNonAlloc`, `OverlapCapsuleNonAlloc`), cached component lookups, no LINQ in hot paths.
+- No `FindObjectOfType`/`FindFirstObjectByType`; references are assigned in the inspector or registered through events.
+- Hit detection runs only during active frames.
+- Effects are event-driven and capped (arrow pool 16, hit VFX pool owned by VFX later).
