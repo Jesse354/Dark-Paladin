@@ -402,6 +402,15 @@ namespace ClankerStudios.DarkPaladin.Combat
 
             if (rec >= _attack.recoveryFrames + _extraRecovery)
             {
+                // A switch pressed early in recovery runs once recovery ends.
+                if (_queuedSwitchSlot >= 0 || _queuedCycle != 0)
+                {
+                    int qs = _queuedSwitchSlot, qc = _queuedCycle;
+                    _queuedSwitchSlot = -1; _queuedCycle = 0;
+                    FinishAttack();
+                    DoSwitch(qs, qc);
+                    if (_state == CombatState.WeaponSwitch) return;
+                }
                 FinishAttack();
                 ChangeState(CombatState.Idle);
             }

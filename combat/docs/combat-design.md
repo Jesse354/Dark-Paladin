@@ -6,10 +6,11 @@ Status: proposal for review. Locked constraints: realistic weapon movement; boun
 Companion docs: [technique-research.md](technique-research.md), [../README.md](../README.md).
 
 ## 1. Ownership boundaries
-- **Health, damage application, death, i-frame state for the victim:** Michael's shared `Health` component in `level-systems/`. Combat does **not** implement health. Combat hurtboxes route hits to `IDamageable` (declared in `combat/Scripts/Core/IDamageable.cs`), which Michael's `Health` implements. If Michael prefers his own interface name or signature, we adapt one side; see README.
-- **Poise and stagger:** combat (`PoiseComponent`).
-- **Movement, controller, camera:** Engy. Combat talks to movement through `ICombatMotor` and to input through `ICombatInput`.
-- **Enemy AI and telegraphs:** Cortana. Enemies can use the same `AttackDefinition` data, `HitboxController` and `PoiseComponent`.
+- **Health, damage application, death, i-frames on Health:** Michael's shared `Health`. Combat does **not** implement health. Hurtboxes resolve block, parry, dodge, weakness and poise, then call `ClankerStudios.DarkPaladin.Core.IDamageable.TakeDamage(DamageInfo)` with the resolved amount. Health exposes `BeginInvulnerable()`/`EndInvulnerable()`, driven by Engy's dodge events, not by combat.
+- **Poise and stagger:** combat (`PoiseComponent`), for the paladin and enemies. Enemy AI (Cortana) only subscribes to `Staggered`, `GuardBroken`, `Parried` and `PoiseRecovered`.
+- **Movement, controller, camera, dodge movement and dodge i-frame events:** Engy. Combat talks to movement through `ICombatMotor`, to input through `ICombatInput`, and requests dodges through `DodgeRequested`.
+- **Lock-on (selection, switching, camera):** Engy (`LockOnSystem`). Combat reads the current target through `ILockOnProvider`.
+- **Enemy AI and telegraphs:** Cortana. Enemy weaknesses are data (`WeaknessProfile`).
 
 ## 2. Reach and scale (team coordination)
 | Measure | Value |
@@ -109,7 +110,8 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 - **i-frames: frames 3–15** (13 f, ~217 ms). Dodge startup frames 0–2 are vulnerable.
 - Recovery 8 f after the travel; dodge cooldown 30 f.
 - Dodge cancels attack recovery from 50%, and bow aim at any time (cancels the shot).
-- i-frames are applied through the victim side: combat calls `IInvulnerabilityReceiver.SetInvulnerable` if the paladin's Health/hurtbox implements it; otherwise the hurtbox checks `CombatController.IsInvulnerable`. See README.
+- i-frames (frames 3–15) are owned by Engy's controller, which raises i-frame begin/end events that drive Michael's `Health.BeginInvulnerable()`/`EndInvulnerable()`. Combat does not set i-frames. The paladin's Hurtbox reads the forwarded events only to skip parry/poise resolution while dodging.
+- Combat raises `DodgeRequested(direction)`; Engy's controller performs the ~3 m dodge and calls `EndExternalDodge()` when done.
 
 ## 9. Guard break and blocking
 - Enemies can block (proposal: shield cultist, maybe bosses). A blocking hurtbox reports `IsBlocking` and a frontal block arc (default 120°).
@@ -133,12 +135,12 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 - Hit reaction direction comes from the hit direction (front/back/left/right).
 
 ## 11. Lock-on
-- Toggle. **Recommended default: on when combat starts / an enemy is within 15 m** (proposal; Jesse to confirm).
+- Toggle (handled by Engy). **Recommended default: on when combat starts / an enemy is within 15 m** (proposal; Jesse to confirm).
 - Acquire: targets within **20 m**, within a 70° cone in front of the camera; score = distance + angle weight. Line of sight checked with one raycast.
 - Lose: target beyond **25 m**, dead, or out of sight for more than 2 s.
 - Switch: left/right input picks the next target in that screen direction; 15-frame switch cooldown.
 - While locked: paladin faces the target, strafes; attacks track up to 30° (sword) / 15° (axe) during startup.
-- Implementation keeps a fixed candidate buffer (32 colliders) and does no per-frame allocation.
+- Implementation is Engy's `LockOnSystem` (targets register themselves; no Find calls). Combat only reads `CurrentTarget` through the `ILockOnProvider` adapter for facing, startup tracking and bow aim assist. Lock-on toggle/switch input goes to Engy, not combat.
 
 ## 12. Bow aim mode
 - Hold aim: enter aim (12 f) → nock (10 f) → draw (36 f to full). Movement slows to 45%.
@@ -154,6 +156,9 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 - **No powers are defined.** Jesse decides the paladin's powers; each power becomes a subclass of `AbilityDefinition` later.
 - Abilities may request combat states through `IAbilityContext` (for example lock movement briefly) without the combat core knowing what the power is.
 
+## 13b. Enemy weaknesses as data
+`WeaknessProfile` (ScriptableObject) or any `IWeaknessProfile`: per-weapon damage and poise multipliers, `restrictGuardBreak` + `guardBreakOnlyBy` (proposal: Axe for shield cultists), `attacksFromSideOrBackBypassGuard` (proposal: sword from side/back beats the shield), `interruptDrawOnHit` (proposal: archers; read by AI). All proposal values until Jesse sends his enemy list.
+
 ## 14. Animation plan & risk
 
 **Biggest risk: realistic animation with no mocap libraries and no outside assets.** The locked requirement is realistic footwork, hip rotation, guards, recovery and bow draw. Every clip must be made by the team on the shared humanoid rig. Keyframed realism is slow to get right, and stiff or floaty attacks would undermine the core promise of the game. This is the main schedule risk for combat.
@@ -168,6 +173,8 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
    - Two-bone IK for the bow draw hand to the string/anchor, and a bow-arm look-at to keep the bow steady.
    - Hand IK to keep both hands on the axe haft.
 4. **Root motion from the clips** drives attack movement; `ICombatMotor` applies it so Engy's controller stays in charge of collision.
+   - Rig bones (Epsilon's `art/rig/RIG_SPEC.md`, 1.85 m T-pose): hip–torso twist on `Hips`, `Spine`, `Chest`, `UpperChest`; head look on `Neck`/`Head`; bow draw-hand IK on `UpperArm_R`, `LowerArm_R`, `Hand_R` toward the anchor by the face, bow arm `UpperArm_L`, `LowerArm_L`, `Hand_L`; axe off-hand IK on the left arm to the haft; foot IK on `UpperLeg_*`, `LowerLeg_*`, `Foot_*`, `Toes_*`.
+   - Sockets: sword and axe on `Hand_Prop_R`, bow on `Hand_Prop_L` (string hand right); stowed weapons on `Spine_Back_Prop`, `Hip_L_Prop` or `Hip_R_Prop`.
 5. **Placeholders first:** simple block-out poses or primitive weapon swings are fine for graybox; final animations go to Jesse for approval.
 
 **Must be proven by Jan 4, alongside the paladin pipeline test**
