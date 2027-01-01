@@ -428,3 +428,13 @@ namespace UnityEngine
 
 namespace UnityEngine
 {}
+
+namespace UnityEngine
+{
+    public partial class CapsuleCollider
+    {
+        public Vector3 center { get; set; }
+        public float height { get; set; }
+        public float radius { get; set; }
+    }
+}
