@@ -7,8 +7,8 @@ namespace ClankerStudios.DarkPaladin.Combat
     /// which drive Michael's Health.BeginInvulnerable()/EndInvulnerable().
     /// Combat does not set i-frames on Health. The paladin's Hurtbox subscribes to these events only to
     /// skip parry/poise resolution while dodging, and forwards them to DodgeIFramesBegan/Ended listeners.
-    /// Exact event names on Engy's controller are not posted yet; a one-file adapter can subscribe to them
-    /// and call NotifyDodgeIFramesBegan/Ended on the Hurtbox.
+    /// ControllerCombatBridge forwards ThirdPersonController.DodgeIFramesBegan/DodgeIFramesEnded
+    /// directly to Hurtbox.NotifyDodgeIFramesBegan/Ended, so with that bridge no other source is needed.
     /// </summary>
     public interface IDodgeIFrameEvents
     {

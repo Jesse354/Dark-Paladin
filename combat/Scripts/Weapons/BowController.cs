@@ -54,6 +54,14 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (phase == BowPhase.Idle || phase == BowPhase.EnterAim) { DrawFraction = 0f; FullDrawHeldSeconds = 0f; }
         }
 
+        /// <summary>Cancels aiming/drawing without releasing an arrow (e.g. dodge).</summary>
+        public void CancelDraw()
+        {
+            bool wasAiming = IsAiming;
+            SetPhase(BowPhase.Idle);
+            if (wasAiming) ShotCancelled?.Invoke();
+        }
+
         /// <summary>Advances the draw while in BowPhase.Draw.</summary>
         public void TickDraw(float dt)
         {

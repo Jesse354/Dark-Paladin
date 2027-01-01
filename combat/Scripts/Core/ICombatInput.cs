@@ -16,7 +16,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         bool LightAttackPressed { get; }
         bool HeavyAttackPressed { get; }
         bool ParryPressed { get; }
-        bool DodgePressed { get; }
+        // No dodge input here: Engy's ThirdPersonController reads the dodge button.
 
         bool AimHeld { get; }
         bool FirePressed { get; }

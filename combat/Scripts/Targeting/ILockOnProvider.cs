@@ -17,23 +17,26 @@ namespace ClankerStudios.DarkPaladin.Combat
         Vector3 CurrentAimPoint { get; }
         /// <summary>Raised when the locked target changes, including to null.</summary>
         event Action LockOnChanged;
+        /// <summary>Forwards Engy's LockOnSystem.TargetChanged as-is. Argument is the new target, or null.</summary>
+        event Action<ILockOnTarget> TargetChanged;
     }
 
     /// <summary>
     /// Adapts Engy's LockOnSystem (CurrentTarget, IsLockedOn, TargetChanged; targets implement ILockOnTarget
-    /// with TargetTransform, AimPoint, IsValid). Assumes those names as they exist in engy-unity on Dec 31.
+    /// with TargetTransform, AimPoint, IsValid). Matches Engy's LockOnSystem in engy-unity; TargetChanged is Action<ILockOnTarget> on both sides.
     /// </summary>
     [DisallowMultipleComponent]
     public class LockOnSystemAdapter : MonoBehaviour, ILockOnProvider
     {
-        [Tooltip("Engy's LockOnSystem. Empty = GetComponent on this object once in Awake.")]
+        [Tooltip("Engy's LockOnSystem. Empty = search this object and parents once in Awake.")]
         public LockOnSystem lockOnSystem;
 
         public event Action LockOnChanged;
+        public event Action<ILockOnTarget> TargetChanged;
 
         void Awake()
         {
-            if (lockOnSystem == null) lockOnSystem = GetComponent<LockOnSystem>();
+            if (lockOnSystem == null) lockOnSystem = GetComponentInParent<LockOnSystem>();
         }
 
         void OnEnable()
@@ -46,7 +49,11 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (lockOnSystem != null) lockOnSystem.TargetChanged -= OnTargetChanged;
         }
 
-        void OnTargetChanged(ILockOnTarget target) => LockOnChanged?.Invoke();
+        void OnTargetChanged(ILockOnTarget target)
+        {
+            LockOnChanged?.Invoke();
+            TargetChanged?.Invoke(target);
+        }
 
         public bool IsLockedOn => lockOnSystem != null && lockOnSystem.IsLockedOn && lockOnSystem.CurrentTarget != null
                                   && lockOnSystem.CurrentTarget.IsValid;

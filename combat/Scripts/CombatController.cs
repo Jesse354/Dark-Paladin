@@ -31,13 +31,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Component implementing ICombatMotor. Optional if SetMotor is called.")]
         public MonoBehaviour motorProvider;
 
-        [Header("Dodge")]
-        public float dodgeDistance = 3f;
-        public int dodgeTravelFrames = 22;
-        [Tooltip("True (default): Engy's controller performs the dodge and owns i-frames. Combat only requests it and tracks the Dodge state. False: combat moves the dodge itself through ICombatMotor (standalone testing only).")]
-        public bool dodgeDrivenByController = true;
-        public int dodgeRecoveryFrames = 8;
-        public int dodgeCooldownFrames = 30;
+        [Header("Dodge (input, movement and i-frames owned by Engy's ThirdPersonController)")]
+        [Tooltip("Fallback length of the Dodge state, used only if ControllerCombatBridge is not reporting the controller's dodge state.")]
+        public int dodgeFallbackFrames = 30;
 
         [Header("Input buffering")]
         public int bufferFrames = 12;
@@ -54,8 +50,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         public event Action<AttackDefinition> AttackStarted;
         public event Action<Hurtbox, HitInfo, HitOutcome> HitLanded;
         public event Action<bool> ParrySucceeded;      // perfect?
-        /// <summary>Raised when combat wants a dodge: (world direction). Engy's controller performs the dodge and its i-frames.</summary>
-        public event Action<Vector3> DodgeRequested;
+        /// <summary>Raised after combat has cancelled its current action because the controller started a dodge.</summary>
         public event Action Dodged;
 
         ICombatInput _input;
@@ -73,18 +68,16 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         // Buffers store the state-frame time (global) when pressed.
         float _clock;
-        float _lightBuffered = -999f, _heavyBuffered = -999f, _dodgeBuffered = -999f, _parryBuffered = -999f;
+        float _lightBuffered = -999f, _heavyBuffered = -999f, _parryBuffered = -999f;
         bool _heavyForwardBuffered;
 
         // Parry
         bool _parryConnected;
         float _riposteTimer;
 
-        // Dodge
-        Vector3 _dodgeDir;
-        float _dodgeApplied;
-        float _dodgeCooldown;
-        bool _externalDodgeActive;
+        // Dodge: returns true while Engy's controller is dodging. Set by ControllerCombatBridge.
+        Func<bool> _controllerIsDodging;
+        bool _suppressBowAimUntilRelease;
 
         // Switch request queued from recovery
         int _queuedSwitchSlot = -1;
@@ -162,7 +155,6 @@ namespace ClankerStudios.DarkPaladin.Combat
             float dt = Time.deltaTime;
             float df = CombatTime.SecondsToFrames(dt);
             _clock += df;
-            if (_dodgeCooldown > 0f) _dodgeCooldown -= df;
             if (_riposteTimer > 0f) _riposteTimer -= df;
 
             ReadInput();
@@ -198,7 +190,6 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (_input == null || _state == CombatState.Disabled) return;
             if (_input.LightAttackPressed) _lightBuffered = _clock;
             if (_input.HeavyAttackPressed) { _heavyBuffered = _clock; _heavyForwardBuffered = _input.Move.y > 0.5f; }
-            if (_input.DodgePressed) _dodgeBuffered = _clock;
             if (_input.ParryPressed) _parryBuffered = _clock;
 
             // Lock-on toggle/switch input is handled by Engy's LockOnSystem, not here.
@@ -245,13 +236,14 @@ namespace ClankerStudios.DarkPaladin.Combat
                 if (anim != null) anim.SetWeapon(weapon);
             }
 
-            if (weapon == WeaponKind.Bow && _input != null && _input.AimHeld)
+            if (_suppressBowAimUntilRelease && (_input == null || !_input.AimHeld))
+                _suppressBowAimUntilRelease = false;
+
+            if (weapon == WeaponKind.Bow && _input != null && _input.AimHeld && !_suppressBowAimUntilRelease)
             {
                 StartBowAim();
                 return;
             }
-
-            if (Buffered(_dodgeBuffered) && _dodgeCooldown <= 0f) { _dodgeBuffered = -999f; StartDodge(); return; }
 
             if (weapon != WeaponKind.Bow)
             {
@@ -358,15 +350,6 @@ namespace ClankerStudios.DarkPaladin.Combat
                 _queuedSwitchSlot = -1; _queuedCycle = 0;
                 FinishAttack();
                 DoSwitch(s, cy);
-                return;
-            }
-
-            // Dodge cancel.
-            if (Buffered(_dodgeBuffered) && rec >= _attack.dodgeCancelStart && _dodgeCooldown <= 0f)
-            {
-                _dodgeBuffered = -999f;
-                FinishAttack();
-                StartDodge();
                 return;
             }
 
@@ -478,12 +461,6 @@ namespace ClankerStudios.DarkPaladin.Combat
                     if (_motor != null) _motor.SetLocomotionScale(1f);
                     StartAttack(def.riposte, 0, false);
                 }
-                else if (Buffered(_dodgeBuffered) && _dodgeCooldown <= 0f && _stateFrame >= activeEnd + recLen * 0.5f)
-                {
-                    _dodgeBuffered = -999f;
-                    if (_motor != null) _motor.SetLocomotionScale(1f);
-                    StartDodge();
-                }
             }
         }
 
@@ -527,25 +504,90 @@ namespace ClankerStudios.DarkPaladin.Combat
         }
 
         // ---------------------------------------------------------------- dodge
+        // Engy's ThirdPersonController reads the dodge button and owns dodge movement and i-frames.
+        // Combat only gates dodges and reacts when a dodge starts (wired by ControllerCombatBridge).
 
-        void StartDodge()
+        /// <summary>Assigned to ThirdPersonController.CanDodgeGate by ControllerCombatBridge.</summary>
+        public bool CanDodge()
         {
-            Vector3 dir;
-            Vector2 mv = _input != null ? _input.Move : Vector2.zero;
-            if (mv.sqrMagnitude > 0.04f) dir = InputToWorld(mv);
-            else dir = -transform.forward;
-            _dodgeDir = dir.normalized;
-            _dodgeApplied = 0f;
-                        if (_motor != null) _motor.SetLocomotionScale(0f);
+            if (_externalLock) return false;
+            switch (_state)
+            {
+                case CombatState.AttackStartup:
+                case CombatState.AttackActive:
+                    return false;
+                case CombatState.AttackRecovery:
+                    if (_attack == null) return true;
+                    return _stateFrame - (_attack.startupFrames + _attack.activeFrames) >= _attack.dodgeCancelStart;
+                case CombatState.ParryStartup:
+                case CombatState.ParryActive:
+                    return false;
+                case CombatState.ParryRecovery:
+                {
+                    WeaponDefinition def = loadout != null ? loadout.CurrentDefinition : null;
+                    if (def == null) return true;
+                    int activeEnd = def.parryStartupFrames + def.perfectParryFrames + def.normalParryFrames;
+                    int recLen = _parryConnected ? def.parrySuccessRecoveryFrames : def.parryWhiffRecoveryFrames;
+                    return _stateFrame >= activeEnd + recLen * 0.5f;
+                }
+                case CombatState.Dodge:
+                case CombatState.Stagger:
+                case CombatState.GuardBroken:
+                case CombatState.WeaponSwitch:
+                case CombatState.Disabled:
+                    return false;
+                default:
+                    return true; // Idle, bow aim/draw/release
+            }
+        }
+
+        /// <summary>Sets the source used to know when the controller's dodge has finished (ControllerCombatBridge).</summary>
+        public void SetDodgeStateSource(Func<bool> controllerIsDodging)
+        {
+            _controllerIsDodging = controllerIsDodging;
+        }
+
+        /// <summary>
+        /// Called when Engy's controller raises ThirdPersonController.Dodged.
+        /// Cancels the current attack or bow draw: resets the combo, disables hitboxes and releases no arrow.
+        /// </summary>
+        public void NotifyControllerDodged()
+        {
+            if (_state == CombatState.Disabled || _state == CombatState.Stagger || _state == CombatState.GuardBroken)
+                return;
+
+            EndHitbox();
+            if (hitbox != null && hitbox.IsActive) hitbox.EndSwing();
+            _attack = null;
+            _comboIndex = 0;
+            _attackIsHeavy = false;
+            _rootMotionApplied = 0f;
+            _extraRecovery = 0f;
+            _parryConnected = false;
+            if (poise != null) poise.HyperArmor = false;
+
+            if (bow != null)
+            {
+                if (bow.IsAiming && bow.Phase != BowPhase.Release && bow.Phase != BowPhase.FollowThrough)
+                    bow.CancelDraw();
+                else
+                    bow.SetPhase(BowPhase.Idle);
+            }
+            if (_state == CombatState.BowAim || _state == CombatState.BowDraw || _state == CombatState.BowRelease)
+                _suppressBowAimUntilRelease = _input != null && _input.AimHeld;
+
+            _lightBuffered = _heavyBuffered = _parryBuffered = -999f;
+            _queuedSwitchSlot = -1;
+            _queuedCycle = 0;
+
+            // The controller drives dodge movement itself; let normal locomotion resume afterwards.
+            if (_motor != null) _motor.SetLocomotionScale(1f);
             if (anim != null)
             {
-                Vector3 local = transform.InverseTransformDirection(_dodgeDir);
-                anim.PlayDodge(new Vector2(local.x, local.z));
-            }
-            if (dodgeDrivenByController)
-            {
-                _externalDodgeActive = true;
-                DodgeRequested?.Invoke(_dodgeDir);
+                anim.SetPhase(0);
+                anim.SetCombo(0);
+                anim.SetAiming(false);
+                anim.SetBowDraw(0f);
             }
             Dodged?.Invoke();
             ChangeState(CombatState.Dodge);
@@ -553,49 +595,12 @@ namespace ClankerStudios.DarkPaladin.Combat
 
         void TickDodge()
         {
-            int travel = Mathf.Max(1, dodgeTravelFrames);
-            if (!dodgeDrivenByController && _stateFrame <= travel && _motor != null)
-            {
-                float target = dodgeDistance * Mathf.Clamp01(_stateFrame / travel);
-                float delta = target - _dodgeApplied;
-                _dodgeApplied = target;
-                if (delta > 0f) _motor.ApplyCombatMotion(_dodgeDir * delta);
-            }
-
-            // Externally driven dodge ends when Engy's controller calls EndExternalDodge(),
-            // with a timeout fallback so combat never sticks in Dodge.
-            int endFrame = travel + dodgeRecoveryFrames;
-            if (_externalDodgeActive && _stateFrame < endFrame + 12) return;
-            if (_stateFrame >= endFrame)
-            {
-                _externalDodgeActive = false;
-                                _dodgeCooldown = dodgeCooldownFrames;
-                if (_motor != null) _motor.SetLocomotionScale(1f);
-                ChangeState(CombatState.Idle);
-            }
-        }
-
-        /// <summary>Engy's controller calls this when its dodge finishes.</summary>
-        public void EndExternalDodge()
-        {
-            if (_state != CombatState.Dodge) return;
-            _externalDodgeActive = false;
-            _dodgeCooldown = dodgeCooldownFrames;
+            bool done = _controllerIsDodging != null
+                ? !_controllerIsDodging()
+                : _stateFrame >= dodgeFallbackFrames;
+            if (!done) return;
             if (_motor != null) _motor.SetLocomotionScale(1f);
             ChangeState(CombatState.Idle);
-        }
-
-        Vector3 InputToWorld(Vector2 mv)
-        {
-            Vector3 f, r;
-            if (cameraTransform != null)
-            {
-                f = cameraTransform.forward; r = cameraTransform.right;
-            }
-            else { f = Vector3.forward; r = Vector3.right; }
-            f.y = 0f; r.y = 0f;
-            Vector3 d = f.normalized * mv.y + r.normalized * mv.x;
-            return d.sqrMagnitude > 0.0001f ? d.normalized : transform.forward;
         }
 
         // ---------------------------------------------------------------- stagger
@@ -632,7 +637,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             if (poise != null) poise.HyperArmor = false;
             if (bow != null && bow.IsAiming) { bow.SetPhase(BowPhase.Idle); if (anim != null) anim.SetAiming(false); }
                         if (_motor != null) _motor.SetLocomotionScale(0f);
-            _lightBuffered = _heavyBuffered = _dodgeBuffered = _parryBuffered = -999f;
+            _lightBuffered = _heavyBuffered = _parryBuffered = -999f;
         }
 
         /// <summary>Small directional flinch for hits that don't stagger. Call from the paladin's Hurtbox.HitResolved if wanted.</summary>
@@ -661,14 +666,6 @@ namespace ClankerStudios.DarkPaladin.Combat
         {
             BowDefinition d = bow != null ? bow.definition : null;
             if (d == null) { ChangeState(CombatState.Idle); return; }
-
-            if (Buffered(_dodgeBuffered) && _dodgeCooldown <= 0f)
-            {
-                _dodgeBuffered = -999f;
-                ExitBow();
-                StartDodge();
-                return;
-            }
 
             switch (_state)
             {
