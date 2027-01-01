@@ -31,7 +31,7 @@ Branch: `engy/integrate-unity-project` (all team code in one Unity project).
 
 ## Combat: sword and axe
 
-11. Choose **Clanker Studios > Combat > Build Melee Test Arena**. This opens **Assets/Combat/Scenes/MeleeTestArena.unity**.
+11. Choose **Clanker Studios > Combat > Build Melee Test Arena**. This opens **Assets/_Project/Combat/Scenes/MeleeTestArena.unity**.
 12. Press **Play** and click the Game window. The test player, camera and lock-on spawn automatically at the **PlayerSpawnPoint**. Only if that fails: stop Play mode, drag the **Humanoid** paladin into the Hierarchy, select him, and choose **Clanker Studios > Combat > Set Up Selected Humanoid for Melee Test**, then save and press Play. Manual setup: `combat/README.md`.
 13. **F1** shows or hides the debug display. **F2** restores the dummies and your health.
 
