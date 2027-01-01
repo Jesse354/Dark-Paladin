@@ -48,7 +48,7 @@ namespace UnityEngine
         public static void Label(Rect r, string text, GUIStyle style) { }
     }
     public static class Screen { public static int width { get { return 1920; } } public static int height { get { return 1080; } } }
-    public static class Input { public static bool anyKeyDown { get { return false; } } }
+    public static partial class Input { public static bool anyKeyDown { get { return false; } } }
     public class TextAreaAttribute : Attribute { public TextAreaAttribute(int a, int b) { } }
 }
 

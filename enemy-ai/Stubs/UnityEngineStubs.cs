@@ -54,7 +54,7 @@ namespace UnityEngine
 
     public class ScriptableObject : Object
     {
-        public static T CreateInstance<T>() where T : ScriptableObject, new() { return new T(); }
+        public static T CreateInstance<T>() where T : ScriptableObject { return (T)Activator.CreateInstance(typeof(T)); }
     }
 
     public class GameObject : Object
@@ -63,12 +63,13 @@ namespace UnityEngine
         public Transform transform;
         public bool activeInHierarchy = true;
         public int layer; public string tag;
+        public UnityEngine.SceneManagement.Scene scene { get; set; }
         public GameObject() { Init(); }
         public GameObject(string n) { Init(); name = n; }
         void Init() { transform = new Transform(); transform.gameObject = this; Components.Add(transform); }
-        public T AddComponent<T>() where T : Component, new()
+        public T AddComponent<T>() where T : Component
         {
-            T c = new T(); c.gameObject = this; Components.Add(c); return c;
+            T c = (T)Activator.CreateInstance(typeof(T)); c.gameObject = this; Components.Add(c); return c;
         }
         public T GetComponent<T>() where T : class { foreach (var c in Components) { T t = c as T; if (t != null) return t; } return null; }
         public T GetComponentInParent<T>() where T : class { return GetComponent<T>(); }
@@ -270,7 +271,7 @@ namespace UnityEngine
     }
     public class BoxCollider : Collider { public Vector3 center; public Vector3 size = Vector3.one; }
     public class SphereCollider : Collider { public float radius; }
-    public class CapsuleCollider : Collider { }
+    public partial class CapsuleCollider : Collider { }
     public class CharacterController : Collider { public float radius, slopeLimit, stepOffset, skinWidth, height; public Vector3 center; public bool isGrounded; public void Move(Vector3 m) { } }
 
     public static class Physics
@@ -303,7 +304,7 @@ namespace UnityEngine
     }
     public class MeshFilter : Component { }
 
-    public class Material : Object
+    public partial class Material : Object
     {
         public Color color;
         public Material() { }
@@ -325,7 +326,7 @@ namespace UnityEngine
         public Vector3 WorldToViewportPoint(Vector3 p) { return new Vector3(0.5f, 0.5f, p.z); }
     }
 
-    public class Animator : Behaviour
+    public partial class Animator : Behaviour
     {
         public float speed = 1f;
         public static int StringToHash(string n) { return n.GetHashCode(); }
@@ -401,3 +402,29 @@ namespace UnityEngine
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad }
     public class AnimatorControllerParameter { public string name; public int nameHash; }
 }
+
+namespace UnityEngine.SceneManagement
+{
+    public struct Scene
+    {
+        public int handle;
+        public string path;
+        public string name;
+        public bool isLoaded;
+        public bool IsValid() { return true; }
+        public UnityEngine.GameObject[] GetRootGameObjects() { return new UnityEngine.GameObject[0]; }
+        public static bool operator ==(Scene a, Scene b) { return a.handle == b.handle; }
+        public static bool operator !=(Scene a, Scene b) { return a.handle != b.handle; }
+        public override bool Equals(object o) { return o is Scene && ((Scene)o).handle == handle; }
+        public override int GetHashCode() { return handle; }
+    }
+}
+
+namespace UnityEngine
+{
+    public enum KeyCode { None = 0, Mouse0 = 323, Mouse1 = 324, F = 102, A = 97, D = 100, S = 115, W = 119,
+        Alpha1 = 49, Alpha2 = 50, F1 = 282, F2 = 283 }
+}
+
+namespace UnityEngine
+{}
