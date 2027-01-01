@@ -184,7 +184,7 @@ namespace ClankerStudios.DarkPaladin.Level
             // Optional side room on the west side
             SideRoom(s, "Courtyard_SideRoom_Optional", -1, cy, L.courtyardWidth, L);
 
-            Encounter(s, "Encounter_Courtyard", new Vector3(0f, floorY + 3f, cy), new Vector3(L.courtyardWidth, 6f, L.courtyardLength), false);
+            Encounter(s, "Encounter_Courtyard", "courtyard.arena", new Vector3(0f, floorY + 3f, cy), new Vector3(L.courtyardWidth, 6f, L.courtyardLength), false);
 
             PatrolRoute ground = Route(s, "PatrolRoute_Courtyard_Ground", true, new Vector3[] {
                 new Vector3(-0.25f * L.courtyardWidth, floorY, cy - 0.3f * L.courtyardLength),
@@ -236,7 +236,7 @@ namespace ClankerStudios.DarkPaladin.Level
 
             SideRoom(s, "Hall_SideRoom_Optional", +1, hz, L.hallWidth, L);
 
-            Encounter(s, "Encounter_Hall", new Vector3(0f, floorY + 3f, hz), new Vector3(L.hallWidth, 6f, L.hallLength), false);
+            Encounter(s, "Encounter_Hall", "hall.arena", new Vector3(0f, floorY + 3f, hz), new Vector3(L.hallWidth, 6f, L.hallLength), false);
             Door(s, "Door_Hall_Exit", new Vector3(0f, floorY, z + L.hallLength), L.doorWidth, L.doorHeight, false);
 
             PatrolRoute hallRoute = Route(s, "PatrolRoute_Hall_Ground", true, new Vector3[] {
@@ -314,7 +314,7 @@ namespace ClankerStudios.DarkPaladin.Level
             Pillar(s, "MidBoss_Pillar_Cover_02", new Vector3(mw * 0.5f, floorY, mz - mw * 0.4f), L.midBossHeight, L);
             Pillar(s, "MidBoss_Pillar_Cover_03", new Vector3(-mw * 0.5f, floorY, mz + mw * 0.4f), L.midBossHeight, L);
             Pillar(s, "MidBoss_Pillar_Cover_04", new Vector3(mw * 0.5f, floorY, mz + mw * 0.4f), L.midBossHeight, L);
-            EncounterZone enc = Encounter(s, "Encounter_MidBoss", new Vector3(0f, floorY + 3f, mz), new Vector3(L.midBossWidth, 6f, L.midBossLength), false);
+            EncounterZone enc = Encounter(s, "Encounter_MidBoss", "crypts.mid_boss", new Vector3(0f, floorY + 3f, mz), new Vector3(L.midBossWidth, 6f, L.midBossLength), false);
             TempleDoor exit = Door(s, "Door_MidBoss_Exit", new Vector3(0f, floorY, z + L.midBossLength), L.doorWidth, L.doorHeight, false);
             enc.SetLockDoors(exit != null ? new TempleDoor[] { exit } : new TempleDoor[0]);
             PatrolRoute midRoute = Route(s, "PatrolRoute_MidBoss", true, new Vector3[] {
@@ -362,7 +362,7 @@ namespace ClankerStudios.DarkPaladin.Level
 
             SideRoom(s, "Inner_SideRoom_Optional", -1, iz, L.innerWidth, L);
 
-            Encounter(s, "Encounter_DarkPriest_ScriptedDefeatZone", new Vector3(0f, floorY + 3f, iz), new Vector3(L.innerWidth, 6f, L.innerLength), true);
+            Encounter(s, "Encounter_DarkPriest_ScriptedDefeatZone", "inner-sanctum.priest", new Vector3(0f, floorY + 3f, iz), new Vector3(L.innerWidth, 6f, L.innerLength), true);
             SpawnZone(s, "SpawnZone_InnerSanctum_DarkPriest", new Vector3(0f, floorY + 1.5f, z + L.innerLength - 6f), new Vector3(6f, 0.2f, 4f), null);
             PatrolRoute priestRoute = Route(s, "PatrolRoute_InnerSanctum_Priest", true, new Vector3[] {
                 new Vector3(-0.25f * L.innerWidth, floorY, iz + 0.2f * L.innerLength),
@@ -591,7 +591,7 @@ namespace ClankerStudios.DarkPaladin.Level
             return cp;
         }
 
-        EncounterZone Encounter(Transform parent, string id, Vector3 center, Vector3 size, bool scripted)
+        EncounterZone Encounter(Transform parent, string id, string encounterId, Vector3 center, Vector3 size, bool scripted)
         {
             GameObject go = new GameObject(id);
             go.transform.SetParent(parent, false);
@@ -601,7 +601,7 @@ namespace ClankerStudios.DarkPaladin.Level
             bc.isTrigger = true;
             bc.size = size;
             EncounterZone e = go.AddComponent<EncounterZone>();
-            e.Id = id;
+            e.Id = encounterId; // {section}.{encounter}, matches Cortana's EncounterCheckpointId format
             e.ScriptedDefeat = scripted;
             return e;
         }

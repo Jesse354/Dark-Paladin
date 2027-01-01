@@ -135,7 +135,7 @@ using ClankerStudios.DarkPaladin.Level;
 
 public class ExampleEncounter : CheckpointPersistentBase
 {
-    public string encounterId = "Encounter_Courtyard";
+    public string encounterId = "courtyard.arena";
     bool cleared;
 
     public override string CheckpointId { get { return encounterId; } }

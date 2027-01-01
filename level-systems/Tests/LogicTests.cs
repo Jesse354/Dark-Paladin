@@ -306,6 +306,11 @@ public static class LogicTests
         Check(priest != null && priest.ScriptedDefeat, "priest encounter flagged ScriptedDefeat");
         EncounterZone mid = FindDeep(root, "Encounter_MidBoss").GetComponent<EncounterZone>();
         Check(mid != null && !mid.ScriptedDefeat, "mid-boss encounter is a normal respawn encounter");
+        Check(priest.Id == "inner-sanctum.priest" && mid.Id == "crypts.mid_boss", "boss zone ids use {section}.{encounter}");
+        Check(FindDeep(root, "Encounter_Courtyard").GetComponent<EncounterZone>().Id == "courtyard.arena", "courtyard zone id");
+        Check(FindDeep(root, "Encounter_Hall").GetComponent<EncounterZone>().Id == "hall.arena", "hall zone id");
+        foreach (EncounterZone ez in root.gameObject.GetComponentsInChildren<EncounterZone>(true))
+            Check(System.Text.RegularExpressions.Regex.IsMatch(ez.Id, "^[a-z0-9][a-z0-9_-]*\\.[a-z0-9][a-z0-9_-]*$"), "zone id format: " + ez.Id);
 
         int routes = 0, zones = 0, badRoutes = 0, unlinked = 0;
         foreach (PatrolRoute r in root.gameObject.GetComponentsInChildren<PatrolRoute>(true))
