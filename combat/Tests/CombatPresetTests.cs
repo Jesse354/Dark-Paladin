@@ -186,6 +186,21 @@ public static class CombatPresetTests
         BowStringRig rig = new BowStringRig();
         Check(rig.defaultStringRestLocal == bow.stringRestLocal, "string rig default string rest");
         Check(rig.defaultArrowRestLocal == bow.arrowRestLocal, "string rig default arrow rest");
+        Eq(bow.referenceAnchorCharacter.x, .235f, "bow anchor character x");
+        Eq(bow.referenceAnchorCharacter.y, 1.565f, "bow anchor character y");
+        Eq(bow.referenceAnchorCharacter.z, .11f, "bow anchor character z");
+        Eq(bow.referenceMidDrawRightOffset, .035f, "bow mid-draw offset to character right");
+        BowDefinition defaultBow = new BowDefinition();
+        Check(defaultBow.referenceAnchorCharacter == bow.referenceAnchorCharacter
+            && defaultBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "bow definition default anchor matches preset");
+        Check(spec.Contains("**(+0.235, 1.565, +0.11)**"), "spec lists current bow anchor");
+        UnityEngine.Vector3 anchorLocal = new UnityEngine.Vector3(.62f - bow.referenceAnchorCharacter.z,
+            bow.referenceAnchorCharacter.x + .03f, bow.referenceAnchorCharacter.y - 1.55f);
+        Eq(anchorLocal.x, .51f, "bow anchor local x");
+        Eq(anchorLocal.y, .265f, "bow anchor local y");
+        Eq(anchorLocal.z, .015f, "bow anchor local z");
+        Check(UnityEngine.Vector3.Distance(anchorLocal, bow.stringRestLocal) <= rig.maxDrawLength, "new anchor within max draw from rest");
+        Check(anchorLocal.x <= rig.maxDrawFromGrip, "new anchor within max draw from grip");
 
         string[] clips = {
             sword.animationClipName, axe.animationClipName, bow.drawReleaseClipName, bow.enterAimClipName,
@@ -221,6 +236,12 @@ public static class CombatPresetTests
         Check(db.Count == 6 && UnityEditor.AssetDatabase.Created == 6, "editor rerun creates no duplicates");
         Check(ReferenceEquals(first, second), "editor rerun keeps asset identity");
         Eq(second.rootMotionDistance, .6f, "editor rerun restores values");
+        BowDefinition presetBow = (BowDefinition)db[ClankerStudios.DarkPaladin.Combat.Editor.CombatAssetPresets.BowPath];
+        Check(presetBow.referenceAnchorCharacter == bow.referenceAnchorCharacter
+            && presetBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "editor bow asset has current anchor");
+        presetBow.referenceAnchorCharacter = UnityEngine.Vector3.zero;
+        ClankerStudios.DarkPaladin.Combat.Editor.CombatAssetPresets.CreatePipelineTestAssets();
+        Check(presetBow.referenceAnchorCharacter == bow.referenceAnchorCharacter, "editor restores current bow anchor");
 #endif
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " checks, " + failures + " failures");

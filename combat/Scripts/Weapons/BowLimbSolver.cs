@@ -360,8 +360,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         public const float ReleaseEndFrames = 14f;
         public const float DefaultSpringFrequencyHz = 10.6f;
         public const float DefaultSpringDampingRatio = 0.26f;
-        // Fitted rebound: after reaching brace, start with this angular velocity per radian of release bend.
-        public const float DefaultReboundSpeedRatio = 381f / 18.5143917f;
+        // Fitted rebound: angular velocity per radian of release bend. 19.9136 deg is the bend at the
+        // fd7b00b full-draw anchor; only the rebound amplitude depends on it, not the nock position.
+        public const float DefaultReboundSpeedRatio = 381f / 19.9136f;
 
         /// <summary>
         /// Release following Epsilon's timing at 60 fps (art commit 2d31ec0).
@@ -409,7 +410,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             return value;
         }
 
-        const float TableReferenceFlex = 18.5143917f * (float)Math.PI / 180f;
+        const float TableReferenceFlex = 19.9136f * (float)Math.PI / 180f;
 
         /// <summary>Epsilon's rebound keys, tip bend in degrees, for the existing full-draw release.</summary>
         static float TableDegrees(int frame)

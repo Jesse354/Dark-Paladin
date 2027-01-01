@@ -107,6 +107,13 @@ namespace ClankerStudios.DarkPaladin.Combat
             public const float ArrowRestY = -0.035f;
             public const float ArrowRestZ = 0f;
             public const float TipHalfLength = 0.72f;
+            // Reference only (Epsilon, art fd7b00b). Unity character space: +X right, +Y up, +Z forward.
+            // BowStringRig solves from the live draw hand and does not drive the nock from these values.
+            public const float AnchorCharacterX = 0.235f;
+            public const float AnchorCharacterY = 1.565f;
+            public const float AnchorCharacterZ = 0.11f;
+            public const float MidDrawRightOffset = 0.035f;
+
             public const string DrawIndexFinger = "Index_03_R";
             public const string DrawMiddleFinger = "Middle_03_R";
 
@@ -222,6 +229,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             b.arrowRestLocal = new UnityEngine.Vector3(Bow.ArrowRestX, Bow.ArrowRestY, Bow.ArrowRestZ);
             b.topTipLocal = new UnityEngine.Vector3(Bow.StringRestX, Bow.StringRestY, Bow.TipHalfLength);
             b.bottomTipLocal = new UnityEngine.Vector3(Bow.StringRestX, Bow.StringRestY, -Bow.TipHalfLength);
+            b.referenceAnchorCharacter = new UnityEngine.Vector3(Bow.AnchorCharacterX, Bow.AnchorCharacterY, Bow.AnchorCharacterZ);
+            b.referenceMidDrawRightOffset = Bow.MidDrawRightOffset;
 
             b.drawReleaseClipName = Bow.DrawReleaseClipName;
             b.enterAimClipName = Bow.EnterAimClipName;

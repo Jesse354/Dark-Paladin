@@ -51,6 +51,12 @@ namespace ClankerStudios.DarkPaladin.Combat
         public Vector3 topTipLocal = new Vector3(0.17f, 0f, 0.72f);
         public Vector3 bottomTipLocal = new Vector3(0.17f, 0f, -0.72f);
 
+        [Header("Animation reference (not used to drive the runtime string)")]
+        [Tooltip("IK_BowAnchor in Unity character space while aiming: +X right, +Y up, +Z forward. Reference for placing IK_BowAnchor. BowStringRig follows the live draw hand.")]
+        public Vector3 referenceAnchorCharacter = new Vector3(0.235f, 1.565f, 0.11f);
+        [Tooltip("Mid-draw offset toward the character's right, in metres. Offset = this value * 4 * t * (1 - t). Reference only.")]
+        public float referenceMidDrawRightOffset = 0.035f;
+
         [Header("Animation clips")]
         [Tooltip("Combined reference clip. Use the separate clips in the Animator so the hold can vary.")]
         public string drawReleaseClipName = "";

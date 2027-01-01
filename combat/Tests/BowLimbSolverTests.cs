@@ -96,7 +96,7 @@ public static partial class BowLimbSolverTests
         BowLimbGeometry g = BowLimbGeometry.CreateDefault();
         Check(Math.Abs(g.stringLength - 1.44f) < 1e-6f, "default rest string length 1.44 m");
         Check(Math.Abs(g.nockRest.x - 0.17f) < 1e-6f, "brace height 0.17 m");
-        BowPoint full = new BowPoint(0.59f, 0.145f, 0.015f); // Regression sample only: former anchor; runtime uses the live hand.
+        BowPoint full = new BowPoint(0.59f, 0.145f, 0.015f); // Legacy regression sample: superseded anchor (+0.115, 1.565, +0.03). Current anchor is tested in NewAnchorTests.
         Run("rigged", g, full);
 
         // Fallback: virtual tips from tip helpers at the default positions must match the rigged chain.
@@ -109,14 +109,14 @@ public static partial class BowLimbSolverTests
         // Straight-back draw along +X up to 0.72 m from the grip.
         Run("straight", g, new BowPoint(0.72f, 0f, 0f));
 
-        // Regression only: compare with Epsilon's published solve samples for the former anchor (outer bend in degrees).
+        // Legacy regression only: Epsilon's published solve samples for the superseded anchor (outer bend in degrees).
         float[] expected = { 0f, 0.674f, 2.248f, 4.339f, 6.767f, 9.437f, 12.300f, 15.329f, 18.514f };
         for (int i = 0; i <= 8; i++)
         {
             BowPoint n = Lerp(g.nockRest, full, i / 8f);
             BowSolveResult r = BowLimbSolver.SolveDraw(g, n, 0.55f, 0.72f, 1.2f);
             float deg = r.flex * 180f / (float)Math.PI;
-            Check(Math.Abs(deg - expected[i]) < 0.01f, "matches bow_rig.py sample " + i + "/8: " + deg + " vs " + expected[i]);
+            Check(Math.Abs(deg - expected[i]) < 0.01f, "legacy anchor: matches old bow_rig.py sample " + i + "/8: " + deg + " vs " + expected[i]);
         }
 
         // Spring limits.
@@ -125,6 +125,7 @@ public static partial class BowLimbSolverTests
         Check(Math.Abs(BowLimbSolver.Spring(0.3f, 0f, 0.5f, 18f, 1f)) < 0.3f && BowLimbSolver.Spring(0.3f, 0f, 0.5f, 18f, 1f) > 0f, "critical spring decays without crossing");
 
         FrameTests();
+        NewAnchorTests();
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " checks, " + failures + " failures");
         return failures == 0 ? 0 : 1;
