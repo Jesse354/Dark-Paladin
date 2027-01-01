@@ -245,10 +245,10 @@ public static partial class BowLimbSolverTests
         Check(!none.isDerived && !string.IsNullOrEmpty(none.warning), "no limb direction falls back");
 
         // Epsilon's release keys are at 60 fps.
-        float flex = BowLimbSolver.SolveDraw(d, new BowPoint(0.51f, 0.265f, 0.015f), 0.55f, 0.72f, 1.2f).flex;
-        // ^ current anchor regression sample (art fd7b00b); runtime solves from the live hand position.
+        float flex = BowLimbSolver.SolveDraw(d, new BowPoint(0.73f, 0f, 0f), 0.65f, 0.80f, 1.2f).flex;
+        // ^ provisional in-plane sample — pending Jesse approval of side-on poses; runtime solves from the live hand position.
         float[] table = { 0, 0, 0, 4f, 2.5f, 0f, 2f, 1.1f, 0f, 0.9f, 0.4f, 0f, 0.2f, 0f, 0f };
-        BowPoint released = new BowPoint(0.51f, 0.265f, 0.015f); // current anchor regression sample only
+        BowPoint released = new BowPoint(0.73f, 0f, 0f); // provisional in-plane regression sample — pending Jesse approval of side-on poses
         float maxErr = 0f;
         for (int k = 2; k <= 14; k++)
         {

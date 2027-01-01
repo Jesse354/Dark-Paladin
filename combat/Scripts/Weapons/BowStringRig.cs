@@ -73,9 +73,11 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Tooltip("Right-hand string grip override. Empty = midpoint of Index_03_R and Middle_03_R, or Hand_Prop_R if those fingers are missing.")]
         public Transform stringGrip;
         [Tooltip("Maximum distance in metres from the string rest position to the drawn nock.")]
-        [Min(0f)] public float maxDrawLength = 0.55f;
-        [Tooltip("Maximum drawn nock distance in metres from the grip toward the archer (+X). 0.72 m from the grip is 0.55 m from the rest string.")]
-        [Min(0f)] public float maxDrawFromGrip = 0.72f;
+        [Min(0f)] public float maxDrawLength = CombatPresetValues.Bow.MaxDrawLength;
+        [Tooltip("Maximum drawn nock distance in metres from the grip toward the archer (+X). 0.80 m from the grip is 0.63 m from the rest string.")]
+        [Min(0f)] public float maxDrawFromGrip = CombatPresetValues.Bow.MaxDrawFromGrip;
+        [Tooltip("Development builds and the editor warn once per bind when the live draw hand is farther than this from the bow plane (metres).")]
+        [Min(0f)] public float outOfPlaneWarningDistance = BowLimbSolver.DefaultOutOfPlaneWarning;
 
         [Header("Release")]
         [Tooltip("Kept for compatibility. The release now ends when the limb spring settles or after releaseSettleSeconds.")]
@@ -84,7 +86,7 @@ namespace ClankerStudios.DarkPaladin.Combat
         [Min(0.1f)] public float springFrequencyHz = BowLimbSolver.DefaultSpringFrequencyHz;
         [Tooltip("Rebound spring damping ratio. Below 1 gives a little vibration.")]
         [Min(0f)] public float springDampingRatio = BowLimbSolver.DefaultSpringDampingRatio;
-        [Tooltip("Rebound angular speed when the string reaches brace, per radian of bend at release (1/s).")]
+        [Tooltip("Rebound angular speed when the string reaches brace, per radian of bend at release (1/s). Provisional — pending Jesse approval of side-on poses.")]
         [Min(0f)] public float reboundSpeedRatio = BowLimbSolver.DefaultReboundSpeedRatio;
         [Tooltip("Play Epsilon's rebound keys by linear interpolation instead of using the spring.")]
         public bool useReleaseTable;
@@ -128,6 +130,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         Vector3 _topTipRestLocal, _bottomTipRestLocal;
         Vector3 _nockRestLocal;
         bool _tipHelpersAreBones;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool _warnedOutOfPlane;
+#endif
 
         /// <summary>Frame captured at brace, in bow-root space.</summary>
         public BowFrame Frame => _frame;
@@ -259,6 +264,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         {
             Initialize();
             Unsubscribe();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _warnedOutOfPlane = false;
+#endif
             bowController = controller;
             _indexFinger = null;
             _middleFinger = null;
@@ -300,6 +308,8 @@ namespace ClankerStudios.DarkPaladin.Combat
             defaultArrowRestLocal = d.arrowRestLocal;
             defaultTopTipLocal = d.topTipLocal;
             defaultBottomTipLocal = d.bottomTipLocal;
+            maxDrawLength = d.maxDrawLength;
+            maxDrawFromGrip = d.maxDrawFromGrip;
         }
 
         void Subscribe()
@@ -342,6 +352,9 @@ namespace ClankerStudios.DarkPaladin.Combat
                 BowSolveResult r = BowLimbSolver.SolveDraw(_geometry, _frame.ToLocal(P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset()))),
                     maxDrawLength, maxDrawFromGrip, MaxFlexRadians);
                 Store(r);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                WarnOutOfPlane();
+#endif
             }
 
             if (_flex <= 1e-5f && _offsetLocal.sqrMagnitude < 1e-8f)
@@ -367,6 +380,9 @@ namespace ClankerStudios.DarkPaladin.Combat
                 BowPoint hand = _frame.ToLocal(P(_nockRestLocal + _root.InverseTransformVector(DrawnOffset())));
                 BowSolveResult r = BowLimbSolver.SolveDraw(_geometry, hand, maxDrawLength, maxDrawFromGrip, MaxFlexRadians);
                 Store(r);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                WarnOutOfPlane();
+#endif
                 Apply();
                 SetArrowVisible(true);
                 UpdateArrow();
@@ -422,6 +438,25 @@ namespace ClankerStudios.DarkPaladin.Combat
         {
             return _root.TransformPoint(_nockRestLocal);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Checks the live hand before draw-limit clamping.
+        void WarnOutOfPlane()
+        {
+            if (_warnedOutOfPlane) return;
+            Vector3 hand;
+            if (stringGrip != null) hand = stringGrip.position;
+            else if (_indexFinger != null && _middleFinger != null)
+                hand = (_indexFinger.position + _middleFinger.position) * 0.5f;
+            else return;
+            float distance = BowLimbSolver.OutOfPlane(_geometry, _frame.ToLocal(P(ToLocal(hand))));
+            if (Math.Abs(distance) <= outOfPlaneWarningDistance) return;
+            _warnedOutOfPlane = true;
+            Debug.LogWarning("BowStringRig: live draw hand is " + (Math.Abs(distance) * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+                + " cm out of the bow plane (limit " + (outOfPlaneWarningDistance * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture)
+                + " cm). Check the bow's roll/cant and the draw-hand alignment.", this);
+        }
+#endif
 
         /// <summary>World offset from the rest string to the draw hand, clamped to maxDrawLength (legacy behaviour).</summary>
         Vector3 DrawnOffset()

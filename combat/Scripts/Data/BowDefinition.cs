@@ -51,10 +51,16 @@ namespace ClankerStudios.DarkPaladin.Combat
         public Vector3 topTipLocal = new Vector3(0.17f, 0f, 0.72f);
         public Vector3 bottomTipLocal = new Vector3(0.17f, 0f, -0.72f);
 
-        [Header("Animation reference (not used to drive the runtime string)")]
-        [Tooltip("IK_BowAnchor in Unity character space while aiming: +X right, +Y up, +Z forward. Reference for placing IK_BowAnchor. BowStringRig follows the live draw hand.")]
+        [Header("Draw limits")]
+        [Tooltip("Maximum distance in metres from the string rest position to the drawn nock. Copied to BowStringRig on initialization and binding.")]
+        [Min(0f)] public float maxDrawLength = 0.65f;
+        [Tooltip("Maximum drawn nock distance in metres from the grip toward the archer.")]
+        [Min(0f)] public float maxDrawFromGrip = 0.80f;
+
+        [Header("Anchor reference: provisional — pending Jesse approval of side-on poses")]
+        [Tooltip("Provisional — pending Jesse approval of side-on poses. Superseded/provisional fd7b00b anchor, retained only as a placeholder. Unity character space: +X right, +Y up, +Z forward. BowStringRig follows the live draw hand.")]
         public Vector3 referenceAnchorCharacter = new Vector3(0.235f, 1.565f, 0.11f);
-        [Tooltip("Mid-draw offset toward the character's right, in metres. Offset = this value * 4 * t * (1 - t). Reference only.")]
+        [Tooltip("Provisional — pending Jesse approval of side-on poses. Superseded/provisional fd7b00b mid-draw offset toward the character's right, in metres. Reference only.")]
         public float referenceMidDrawRightOffset = 0.035f;
 
         [Header("Animation clips")]

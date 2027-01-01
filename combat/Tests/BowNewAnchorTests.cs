@@ -3,7 +3,8 @@ using ClankerStudios.DarkPaladin.Combat;
 
 public static partial class BowLimbSolverTests
 {
-    // Current anchor regression samples from Epsilon's art commit fd7b00b.
+    // Superseded/provisional regression samples from Epsilon's art commit fd7b00b (combat b171b9f).
+    // Provisional — pending Jesse approval of side-on poses.
     static BowPoint NewAnchorPath(float t)
     {
         // Unity character space; character +X (right) is bow-local +Y, character +Y is bow-local +Z,
@@ -20,27 +21,27 @@ public static partial class BowLimbSolverTests
         float maxFlex = 68.8f * (float)Math.PI / 180f;
         float[] expected = { 0f, 0.943f, 3.064f, 5.729f, 8.614f, 11.550f, 14.442f, 17.239f, 19.914f };
         BowPoint full = new BowPoint(0.51f, 0.265f, 0.015f);
-        Check(Len(NewAnchorPath(1f), full) < 1e-6f, "new anchor converts to bow-local nock");
-        Check(Len(NewAnchorPath(0f), root.nockRest) < 1e-6f, "new draw path starts at rest");
-        Check(Math.Abs(NewAnchorPath(0.5f).y - Lerp(root.nockRest, full, 0.5f).y - 0.035f) < 1e-6f, "new draw path bows 3.5 cm at mid-draw");
+        Check(Len(NewAnchorPath(1f), full) < 1e-6f, "superseded/provisional anchor converts to bow-local nock");
+        Check(Len(NewAnchorPath(0f), root.nockRest) < 1e-6f, "superseded/provisional draw path starts at rest");
+        Check(Math.Abs(NewAnchorPath(0.5f).y - Lerp(root.nockRest, full, 0.5f).y - 0.035f) < 1e-6f, "superseded/provisional draw path bows 3.5 cm at mid-draw");
 
         for (int mode = 0; mode < 2; mode++)
         {
             BowLimbGeometry g;
             BowFrame f = BowFrame.Capture(root, mode == 0, false, out g);
-            string label = mode == 0 ? "new curved draw [rigged]" : "new curved draw [fallback]";
+            string label = mode == 0 ? "superseded/provisional curved draw [rigged]" : "superseded/provisional curved draw [fallback]";
             float worst = 0f, maxFromRest = 0f, prev = -1f;
             for (int k = 0; k <= 96; k++)
             {
                 BowPoint hand = NewAnchorPath(k / 96f);
-                BowSolveResult r = BowLimbSolver.SolveDraw(g, f.ToLocal(hand), 0.55f, 0.72f, maxFlex);
+                BowSolveResult r = BowLimbSolver.SolveDraw(g, f.ToLocal(hand), 0.65f, 0.80f, maxFlex);
                 BowSolveResult rr = f.FromLocal(r);
                 float err = Math.Abs(Len(rr.topTip, rr.nock) + Len(rr.nock, rr.bottomTip) - 1.44f);
                 worst = Math.Max(worst, err);
                 maxFromRest = Math.Max(maxFromRest, Len(hand, root.nockRest));
                 Check(err <= 1e-4f, label + " sample " + k + " conserves length, error " + err);
                 Check(!r.clamped && r.gap < 1e-6f && Len(rr.nock, hand) < 1e-6f, label + " sample " + k + " unclamped with no hand gap");
-                Check(Len(hand, root.nockRest) <= 0.55f && hand.x <= 0.72f, label + " sample " + k + " within draw limits");
+                Check(Len(hand, root.nockRest) <= 0.65f && hand.x <= 0.80f, label + " sample " + k + " within draw limits");
                 Check(r.flex >= prev - 1e-6f, label + " sample " + k + " flex monotonic");
                 prev = r.flex;
                 if (k % 12 == 0)
@@ -52,11 +53,11 @@ public static partial class BowLimbSolverTests
             for (int sign = -1; sign <= 1; sign += 2)
             {
                 BowPoint h = full + new BowPoint(0f, 0f, sign * 0.003f);
-                BowSolveResult r = BowLimbSolver.SolveDraw(g, f.ToLocal(h), 0.55f, 0.72f, maxFlex);
+                BowSolveResult r = BowLimbSolver.SolveDraw(g, f.ToLocal(h), 0.65f, 0.80f, maxFlex);
                 Check(!r.clamped && r.gap < 1e-6f && Math.Abs(r.stringLength - 1.44f) <= 1e-4f, label + " hold breathing " + sign);
             }
 
-            BowSolveResult start = BowLimbSolver.SolveDraw(g, f.ToLocal(full), 0.55f, 0.72f, maxFlex);
+            BowSolveResult start = BowLimbSolver.SolveDraw(g, f.ToLocal(full), 0.65f, 0.80f, maxFlex);
             for (int k = 0; k <= 28; k++)
             {
                 for (int table = 0; table < 2; table++)

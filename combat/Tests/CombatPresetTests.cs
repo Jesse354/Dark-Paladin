@@ -186,21 +186,30 @@ public static class CombatPresetTests
         BowStringRig rig = new BowStringRig();
         Check(rig.defaultStringRestLocal == bow.stringRestLocal, "string rig default string rest");
         Check(rig.defaultArrowRestLocal == bow.arrowRestLocal, "string rig default arrow rest");
-        Eq(bow.referenceAnchorCharacter.x, .235f, "bow anchor character x");
-        Eq(bow.referenceAnchorCharacter.y, 1.565f, "bow anchor character y");
-        Eq(bow.referenceAnchorCharacter.z, .11f, "bow anchor character z");
-        Eq(bow.referenceMidDrawRightOffset, .035f, "bow mid-draw offset to character right");
+        Eq(bow.referenceAnchorCharacter.x, .235f, "superseded/provisional bow anchor character x");
+        Eq(bow.referenceAnchorCharacter.y, 1.565f, "superseded/provisional bow anchor character y");
+        Eq(bow.referenceAnchorCharacter.z, .11f, "superseded/provisional bow anchor character z");
+        Eq(bow.referenceMidDrawRightOffset, .035f, "superseded/provisional bow mid-draw offset to character right");
         BowDefinition defaultBow = new BowDefinition();
         Check(defaultBow.referenceAnchorCharacter == bow.referenceAnchorCharacter
-            && defaultBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "bow definition default anchor matches preset");
-        Check(spec.Contains("**(+0.235, 1.565, +0.11)**"), "spec lists current bow anchor");
+            && defaultBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "bow definition default superseded/provisional anchor matches preset");
+        Check(spec.Contains("**(+0.235, 1.565, +0.11)**"), "spec retains superseded/provisional bow anchor");
         UnityEngine.Vector3 anchorLocal = new UnityEngine.Vector3(.62f - bow.referenceAnchorCharacter.z,
             bow.referenceAnchorCharacter.x + .03f, bow.referenceAnchorCharacter.y - 1.55f);
-        Eq(anchorLocal.x, .51f, "bow anchor local x");
-        Eq(anchorLocal.y, .265f, "bow anchor local y");
-        Eq(anchorLocal.z, .015f, "bow anchor local z");
-        Check(UnityEngine.Vector3.Distance(anchorLocal, bow.stringRestLocal) <= rig.maxDrawLength, "new anchor within max draw from rest");
-        Check(anchorLocal.x <= rig.maxDrawFromGrip, "new anchor within max draw from grip");
+        Check(spec.Contains("provisional — pending Jesse approval of side-on poses"), "spec marks bow anchor provisional");
+        Check(CombatPresetValues.Bow.AnchorStatus == "provisional — pending Jesse approval of side-on poses", "preset marks bow anchor provisional");
+        Eq(rig.maxDrawLength, .65f, "rig default max draw from rest");
+        Eq(rig.maxDrawFromGrip, .80f, "rig default max draw from grip");
+        Eq(bow.maxDrawLength, .65f, "preset max draw from rest");
+        Eq(bow.maxDrawFromGrip, .80f, "preset max draw from grip");
+        Eq(defaultBow.maxDrawLength, .65f, "bow definition default max draw from rest");
+        Eq(defaultBow.maxDrawFromGrip, .80f, "bow definition default max draw from grip");
+        Eq(rig.outOfPlaneWarningDistance, .03f, "out-of-plane warning threshold");
+        Eq(anchorLocal.x, .51f, "superseded/provisional bow anchor local x");
+        Eq(anchorLocal.y, .265f, "superseded/provisional bow anchor local y");
+        Eq(anchorLocal.z, .015f, "superseded/provisional bow anchor local z");
+        Check(UnityEngine.Vector3.Distance(anchorLocal, bow.stringRestLocal) <= rig.maxDrawLength, "superseded/provisional anchor within max draw from rest");
+        Check(anchorLocal.x <= rig.maxDrawFromGrip, "superseded/provisional anchor within max draw from grip");
 
         string[] clips = {
             sword.animationClipName, axe.animationClipName, bow.drawReleaseClipName, bow.enterAimClipName,
@@ -238,10 +247,12 @@ public static class CombatPresetTests
         Eq(second.rootMotionDistance, .6f, "editor rerun restores values");
         BowDefinition presetBow = (BowDefinition)db[ClankerStudios.DarkPaladin.Combat.Editor.CombatAssetPresets.BowPath];
         Check(presetBow.referenceAnchorCharacter == bow.referenceAnchorCharacter
-            && presetBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "editor bow asset has current anchor");
+            && presetBow.referenceMidDrawRightOffset == bow.referenceMidDrawRightOffset, "editor bow asset has superseded/provisional anchor");
+        Eq(presetBow.maxDrawLength, .65f, "editor bow asset max draw from rest");
+        Eq(presetBow.maxDrawFromGrip, .80f, "editor bow asset max draw from grip");
         presetBow.referenceAnchorCharacter = UnityEngine.Vector3.zero;
         ClankerStudios.DarkPaladin.Combat.Editor.CombatAssetPresets.CreatePipelineTestAssets();
-        Check(presetBow.referenceAnchorCharacter == bow.referenceAnchorCharacter, "editor restores current bow anchor");
+        Check(presetBow.referenceAnchorCharacter == bow.referenceAnchorCharacter, "editor restores superseded/provisional anchor");
 #endif
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " checks, " + failures + " failures");

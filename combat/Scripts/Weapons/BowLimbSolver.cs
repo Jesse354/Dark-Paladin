@@ -183,6 +183,13 @@ namespace ClankerStudios.DarkPaladin.Combat
         public const float DefaultInnerWeight = 0.55f;
         public const int MaxIterations = 16;
         public const float LengthTolerance = 0.0001f;
+        public const float DefaultOutOfPlaneWarning = 0.03f;
+
+        /// <summary>Signed distance of a solver-frame point from the bow plane through the grip.</summary>
+        public static float OutOfPlane(in BowLimbGeometry g, BowPoint nock)
+        {
+            return nock.y - g.grip.y;
+        }
 
         /// <summary>Rest limb curve of the proxy bow: x(z) = 0.17 * ((|z| - 0.08) / 0.64) ^ 1.65.</summary>
         public static float LimbCurveX(float z)
@@ -360,9 +367,9 @@ namespace ClankerStudios.DarkPaladin.Combat
         public const float ReleaseEndFrames = 14f;
         public const float DefaultSpringFrequencyHz = 10.6f;
         public const float DefaultSpringDampingRatio = 0.26f;
-        // Fitted rebound: angular velocity per radian of release bend. 19.9136 deg is the bend at the
-        // fd7b00b full-draw anchor; only the rebound amplitude depends on it, not the nock position.
-        public const float DefaultReboundSpeedRatio = 381f / 19.9136f;
+        // Provisional: fitted rebound for the generic in-plane full-draw sample (0.73, 0, 0), 24.5934 deg.
+        // Only the rebound amplitude depends on it, not the nock position.
+        public const float DefaultReboundSpeedRatio = 381f / 24.5934f;
 
         /// <summary>
         /// Release following Epsilon's timing at 60 fps (art commit 2d31ec0).
@@ -410,7 +417,7 @@ namespace ClankerStudios.DarkPaladin.Combat
             return value;
         }
 
-        const float TableReferenceFlex = 19.9136f * (float)Math.PI / 180f;
+        const float TableReferenceFlex = 24.5934f * (float)Math.PI / 180f;
 
         /// <summary>Epsilon's rebound keys, tip bend in degrees, for the existing full-draw release.</summary>
         static float TableDegrees(int frame)

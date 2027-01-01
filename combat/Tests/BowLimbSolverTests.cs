@@ -126,6 +126,7 @@ public static partial class BowLimbSolverTests
 
         FrameTests();
         NewAnchorTests();
+        ProvisionalDrawTests();
 
         Console.WriteLine((failures == 0 ? "PASS" : "FAIL") + ": " + checks + " checks, " + failures + " failures");
         return failures == 0 ? 0 : 1;
