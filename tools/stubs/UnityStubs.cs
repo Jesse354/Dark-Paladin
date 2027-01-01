@@ -6,12 +6,15 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
+    public enum FindObjectsInactive { Exclude, Include }
+    public enum FindObjectsSortMode { None, InstanceID }
     public class Object
     {
         public string name { get; set; }
         public static void Destroy(Object obj) { }
         public static void DestroyImmediate(Object obj) { }
         public static T FindFirstObjectByType<T>() where T : Object { return null; }
+        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode sort) where T : Object { return new T[0]; }
         public static implicit operator bool(Object o) { return !ReferenceEquals(o, null); }
         public static bool operator ==(Object a, Object b) { return ReferenceEquals(a, b); }
         public static bool operator !=(Object a, Object b) { return !ReferenceEquals(a, b); }
@@ -63,6 +66,7 @@ namespace UnityEngine
         public Vector3 up { get { return Vector3.up; } }
         public Transform parent { get; set; }
         public void SetParent(Transform p, bool worldPositionStays) { }
+        public void SetPositionAndRotation(Vector3 p, Quaternion r) { }
         public bool IsChildOf(Transform t) { return false; }
         public Vector3 TransformPoint(Vector3 p) { return p; }
         public IEnumerator GetEnumerator() { yield break; }
@@ -196,11 +200,13 @@ namespace UnityEngine
     public static class Time
     {
         public static float deltaTime { get { return 0.016f; } }
+        public static float unscaledDeltaTime { get { return 0.016f; } }
         public static float time { get { return 0f; } }
     }
 
     public class CharacterController : Component
     {
+        public bool enabled { get; set; }
         public bool isGrounded { get { return true; } }
         public float height { get; set; }
         public float radius { get; set; }

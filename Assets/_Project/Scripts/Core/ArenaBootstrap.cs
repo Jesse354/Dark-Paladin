@@ -20,7 +20,39 @@ namespace ClankerStudios.DarkPaladin.Core
         {
             if (_built) return;
             if (Object.FindFirstObjectByType<ThirdPersonController>() != null) return;
-            Build();
+            if (TempleLayoutPresent()) BuildPlayerForTemple();
+            else Build();
+        }
+
+        /// <summary>
+        /// True if Michael's temple blockout is in the scene. Checked by type name so this assembly
+        /// has no compile dependency on level-systems. His builder runs in Start(), after this hook,
+        /// so the builder component is what we look for; the PlayerSpawnPoint may not exist yet.
+        /// </summary>
+        private static bool TempleLayoutPresent()
+        {
+            MonoBehaviour[] all = Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null) continue;
+                string n = all[i].GetType().Name;
+                if (n == "TempleBlockoutBuilder" || n == "PlayerSpawnPoint") return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Temple mode: no gray arena, dummies or extra light. Spawns the player now (so Michael's
+        /// placeholder capsule sees a ThirdPersonController and stays out), then moves it onto the
+        /// PlayerSpawnPoint once the blockout has built.
+        /// </summary>
+        public static void BuildPlayerForTemple()
+        {
+            if (_built) return;
+            _built = true;
+            GameObject player = CreatePlayer(null);
+            WireCamera(player);
+            player.AddComponent<SnapToPlayerSpawnPoint>();
         }
 
         public static void Build()
@@ -55,12 +87,17 @@ namespace ClankerStudios.DarkPaladin.Core
             EnsureLight();
 
             GameObject player = CreatePlayer(root.transform);
-            ThirdPersonController controller = player.GetComponent<ThirdPersonController>();
-            LockOnSystem lockOn = player.GetComponent<LockOnSystem>();
 
             CreateDummy("DummyTarget_A", root.transform, new Vector3(-2.5f, 0f, 5f), accent);
             CreateDummy("DummyTarget_B", root.transform, new Vector3(3f, 0f, 7f), accent);
 
+            WireCamera(player);
+        }
+
+        private static void WireCamera(GameObject player)
+        {
+            ThirdPersonController controller = player.GetComponent<ThirdPersonController>();
+            LockOnSystem lockOn = player.GetComponent<LockOnSystem>();
             Camera cam = Camera.main;
             GameObject camGo;
             if (cam == null)
@@ -86,7 +123,7 @@ namespace ClankerStudios.DarkPaladin.Core
         private static GameObject CreatePlayer(Transform parent)
         {
             GameObject player = new GameObject("PlayerPlaceholder");
-            player.transform.SetParent(parent, false);
+            if (parent != null) player.transform.SetParent(parent, false);
             player.transform.position = new Vector3(0f, 0.05f, 0f);
 
             CharacterController cc = player.AddComponent<CharacterController>();
