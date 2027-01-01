@@ -111,7 +111,7 @@ namespace ClankerStudios.DarkPaladin.CameraSystem
             Vector3 desired = pivot + shoulder + back * distance;
             Vector3 castDir = desired - castOrigin;
             float castLen = castDir.magnitude;
-            float hitDistance = distance;
+            float hitDistance = castLen;
             if (castLen > 0.0001f)
             {
                 castDir /= castLen;
@@ -133,16 +133,14 @@ namespace ClankerStudios.DarkPaladin.CameraSystem
                 }
                 if (hitAny)
                 {
-                    float allowed = CameraMath.CollisionDistanceFromHit(nearest, collisionRadius, collisionPadding, minDistance);
-                    // Convert cast distance into orbit distance along the back vector.
-                    float ratio = distance > 0.001f ? castLen / distance : 1f;
-                    hitDistance = ratio > 0.001f ? allowed / ratio : allowed;
-                    if (hitDistance > distance) hitDistance = distance;
+                    // Distance is measured along the cast, which includes the shoulder offset.
+                    hitDistance = CameraMath.CollisionDistanceFromHit(nearest, collisionRadius, collisionPadding, minDistance);
+                    if (hitDistance > castLen) hitDistance = castLen;
                 }
             }
 
-            _currentDistance = CameraMath.SmoothCollisionDistance(_currentDistance, distance, hitDistance, pullOutSpeed, dt);
-            Vector3 position = pivot + shoulder * Mathf.Clamp01(_currentDistance / Mathf.Max(0.01f, distance)) + back * _currentDistance;
+            _currentDistance = CameraMath.SmoothCollisionDistance(_currentDistance, castLen, hitDistance, pullOutSpeed, dt);
+            Vector3 position = castLen > 0.0001f ? castOrigin + (desired - castOrigin) * (_currentDistance / castLen) : desired;
             transform.position = position;
 
             if (locked)
