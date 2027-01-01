@@ -89,3 +89,10 @@ These are for Cortana's `OpeningCard`, which takes one texture or sprite per sen
 ## License
 
 Clanker Paladin Display is an original work of Clanker Studios, Copyright (c) 2027 Clanker Studios. All rights reserved. It is not derived from any third-party font.
+
+## Export sizes (v0.1b, Dec 31 2026)
+1x sized for 1080p (line 2 ≈ 80% of 1920), @2x is an exact 2x of 1x for 4K. All under or at 3072 px; set Unity Max Size 2048 for 1x, 4096 for @2x.
+opening_line_1 (925, 80)
+opening_line_1@2x (1850, 160)
+opening_line_2 (1536, 78)
+opening_line_2@2x (3072, 156)
