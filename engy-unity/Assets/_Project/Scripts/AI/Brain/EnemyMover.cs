@@ -74,12 +74,62 @@ namespace ClankerStudios.DarkPaladin.AI
         /// <summary>Tick fallback movement. NavMeshAgent moves itself.</summary>
         public void Tick(float dt)
         {
+            if (testConfigured)
+            {
+                if (hold) { Stop(); return; }
+                TickMovement(dt);
+                Constrain();
+                return;
+            }
+            TickMovement(dt);
+        }
+
+        void TickMovement(float dt)
+        {
             if (UsingNavMesh || !hasFallbackTarget) return;
             Vector3 d = fallbackTarget - tr.position; d.y = 0f;
             float dist = d.magnitude;
             if (dist <= fallbackStop) { hasFallbackTarget = false; return; }
             float step = Mathf.Min(dist - fallbackStop, fallbackSpeed * dt);
             tr.position = tr.position + d / dist * step;
+        }
+
+        Transform testArena;
+        bool navigationAllowed = true;
+        bool hold;
+        bool testConfigured;
+
+        /// <summary>Optional constraints for the enemy test arena.</summary>
+        public void ConfigureTestArena(Transform arena, bool allowNavigation, bool stationary)
+        {
+            testArena = arena;
+            navigationAllowed = allowNavigation;
+            hold = stationary;
+            testConfigured = true;
+        }
+
+        public void RestoreTestNavigation() { if (testConfigured) Enable(); }
+
+        /// <summary>Re-enable navigation after death or reset, respecting test-arena settings.</summary>
+        public void Enable()
+        {
+            if (!testConfigured) { SetEnabled(true); return; }
+            if (agent == null) return;
+            agent.enabled = navigationAllowed && !hold;
+            if (agent.enabled && !agent.isOnNavMesh) agent.enabled = false;
+        }
+
+        void Constrain()
+        {
+            if (testArena == null || hold) return;
+            Vector3 p = testArena.InverseTransformPoint(tr.position);
+            float x = p.x, z = p.z;
+            EnemyArenaMath.ClampGround(ref x, ref z);
+            if (x == p.x && z == p.z) return;
+            p.x = x; p.z = z;
+            Vector3 world = testArena.TransformPoint(p);
+            if (UsingNavMesh) agent.Warp(world);
+            else tr.position = world;
         }
 
         public void SetEnabled(bool enabled)

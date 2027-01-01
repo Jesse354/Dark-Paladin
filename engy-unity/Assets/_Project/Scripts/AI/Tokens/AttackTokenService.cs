@@ -20,6 +20,8 @@ namespace ClankerStudios.DarkPaladin.AI
         AttackTokenCoordinator coordinator;
         static AttackTokenService instance;
 
+        public static bool HasInstance { get { return instance != null; } }
+
         public static AttackTokenService Instance
         {
             get

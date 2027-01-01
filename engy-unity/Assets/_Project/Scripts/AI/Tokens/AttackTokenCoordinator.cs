@@ -77,6 +77,13 @@ namespace ClankerStudios.DarkPaladin.AI
             return Find(owner) >= 0;
         }
 
+        public bool TryGetPool(int owner, out TokenPool pool)
+        {
+            int i = Find(owner);
+            pool = i >= 0 ? slots[i].Pool : TokenPool.None;
+            return i >= 0;
+        }
+
         int Find(int owner)
         {
             for (int i = 0; i < slots.Length; i++) if (slots[i].Used && slots[i].Owner == owner) return i;
