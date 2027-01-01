@@ -73,6 +73,8 @@ namespace ClankerStudios.DarkPaladin.Player
 
         private bool _dodging;
         private float _dodgeTimer;
+        private float _dodgeStep;          // metres to move this frame (exact curve delta, frame-rate independent)
+        private bool _dodgeMoveThisFrame;  // also true on the frame the dash ends, so the last step is not lost
         private float _dodgeCooldownTimer;
         private Vector3 _dodgeDirection;
         private bool _iFramesActive;
@@ -274,17 +276,7 @@ namespace ClankerStudios.DarkPaladin.Player
 
             if (_dodging)
             {
-                _dodgeTimer += dt;
-                bool inWindow = _dodgeTimer >= iFrameStart && _dodgeTimer <= iFrameEnd;
-                if (inWindow && !_iFramesActive) BeginIFrames();
-                if (!inWindow && _iFramesActive) EndIFrames();
-
-                if (_dodgeTimer >= dodgeDuration)
-                {
-                    _dodging = false;
-                    _dodgeCooldownTimer = dodgeCooldown;
-                    if (_iFramesActive) EndIFrames();
-                }
+                AdvanceDodge(dt);
                 return;
             }
 
@@ -308,6 +300,9 @@ namespace ClankerStudios.DarkPaladin.Player
             _planarSpeed = 0f;
             Action dodged = Dodged;
             if (dodged != null) dodged();
+            // The press frame covers the first interval (clip frame 0 -> 1), so 15 frames at 60 fps
+            // finish exactly on clip frame 15.
+            AdvanceDodge(dt);
             if (animator != null && AnimatorReady())
             {
                 // Direction relative to the paladin's facing: x = right, y = forward.
@@ -318,11 +313,37 @@ namespace ClankerStudios.DarkPaladin.Player
             }
         }
 
+        /// <summary>
+        /// Advances the dash clock by dt and queues the exact displacement for this frame from the
+        /// analytic curve, so total distance is 3.0 m at any frame rate and matches the clips' foot plants.
+        /// </summary>
+        private void AdvanceDodge(float dt)
+        {
+            float prev = _dodgeTimer;
+            _dodgeTimer += dt;
+            _dodgeStep = CombatMotorMath.DashDistance(_dodgeTimer, dodgeDuration, dodgeSpeed)
+                       - CombatMotorMath.DashDistance(prev, dodgeDuration, dodgeSpeed);
+            _dodgeMoveThisFrame = true;
+
+            bool inWindow = _dodgeTimer >= iFrameStart && _dodgeTimer <= iFrameEnd;
+            if (inWindow && !_iFramesActive) BeginIFrames();
+            if (!inWindow && _iFramesActive) EndIFrames();
+
+            if (_dodgeTimer >= dodgeDuration)
+            {
+                _dodging = false;
+                _dodgeCooldownTimer = dodgeCooldown;
+                if (_iFramesActive) EndIFrames();
+            }
+        }
+
         /// <summary>Ends a dodge early and guarantees the i-frame end event fires if i-frames were active.</summary>
         public void CancelDodge()
         {
             _dodging = false;
             _dodgeTimer = 0f;
+            _dodgeStep = 0f;
+            _dodgeMoveThisFrame = false;
             if (_iFramesActive) EndIFrames();
         }
 
@@ -347,13 +368,11 @@ namespace ClankerStudios.DarkPaladin.Player
             Vector3 desiredDir = locked ? LockOnRelative(moveInput) : CameraRelative(moveInput);
             float magnitude = Mathf.Clamp01(moveInput.magnitude);
 
-            if (_dodging)
+            if (_dodgeMoveThisFrame)
             {
-                float t = dodgeDuration > 0f ? Mathf.Clamp01(_dodgeTimer / dodgeDuration) : 1f;
-                float speed = dodgeSpeed * (1f - 0.5f * t);
-                Vector3 dodgeMove = _dodgeDirection * speed;
+                _dodgeMoveThisFrame = false;
                 ApplyGravity(false, dt);
-                _cc.Move((dodgeMove + Vector3.up * _verticalVelocity) * dt);
+                _cc.Move(_dodgeDirection * _dodgeStep + Vector3.up * (_verticalVelocity * dt));
                 // While locked, keep facing the target so a side or back dash reads as a step, not a turn.
                 Vector3 face = _dodgeDirection;
                 if (locked && lockOn.CurrentTarget != null && lockOn.CurrentTarget.TargetTransform != null)
