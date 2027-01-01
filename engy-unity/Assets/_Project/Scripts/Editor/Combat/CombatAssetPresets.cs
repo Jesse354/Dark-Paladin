@@ -8,7 +8,7 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
     /// <summary>Creates or updates the pipeline-test combat data assets in place, preserving asset GUIDs.</summary>
     public static class CombatAssetPresets
     {
-        public const string Folder = "Assets/Combat/Data";
+        public const string Folder = "Assets/_Project/Combat/Data";
         public const string SwordLight1Path = Folder + "/Attack_Sword_Light1.asset";
         public const string AxeHeavyPath = Folder + "/Attack_Axe_HeavyOverhead.asset";
         public const string BowPath = Folder + "/Bow_Bound.asset";

@@ -11,10 +11,10 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
 {
     public static class MeleeTestArenaBuilder
     {
-        public const string SceneFolder = "Assets/Combat/Scenes";
+        public const string SceneFolder = "Assets/_Project/Combat/Scenes";
         public const string ScenePath = SceneFolder + "/MeleeTestArena.unity";
-        public const string DataFolder = "Assets/Combat/Data/MeleeArena";
-        public const string PrefabFolder = "Assets/Combat/Prefabs";
+        public const string DataFolder = "Assets/_Project/Combat/Data/MeleeArena";
+        public const string PrefabFolder = "Assets/_Project/Combat/Prefabs";
         public const string DummyPrefabPath = PrefabFolder + "/TrainingDummy.prefab";
         public const string GuardPrefabPath = PrefabFolder + "/TrainingDummy_Guard.prefab";
         public const string WeaknessPath = DataFolder + "/Weakness_Neutral.asset";
