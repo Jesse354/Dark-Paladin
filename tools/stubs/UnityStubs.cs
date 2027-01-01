@@ -6,6 +6,7 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
+    public enum TextureWrapMode { Repeat, Clamp, Mirror, MirrorOnce }
     public enum FindObjectsInactive { Exclude, Include }
     public enum FindObjectsSortMode { None, InstanceID }
     public class Object
@@ -371,6 +372,26 @@ namespace UnityEngine.InputSystem
 
 namespace UnityEditor
 {
+    public class AssetImporter : UnityEngine.Object { }
+    public enum TextureImporterType { Default, Sprite }
+    public enum SpriteImportMode { None, Single, Multiple }
+    public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
+    public class TextureImporter : AssetImporter
+    {
+        public TextureImporterType textureType { get; set; }
+        public SpriteImportMode spriteImportMode { get; set; }
+        public bool mipmapEnabled { get; set; }
+        public bool alphaIsTransparency { get; set; }
+        public UnityEngine.TextureWrapMode wrapMode { get; set; }
+        public int maxTextureSize { get; set; }
+        public TextureImporterCompression textureCompression { get; set; }
+    }
+    public class AssetPostprocessor
+    {
+        public string assetPath { get { return ""; } }
+        public AssetImporter assetImporter { get { return null; } }
+    }
+
     public class MenuItem : Attribute { public MenuItem(string path) { } }
 
     public enum BuildTarget { StandaloneWindows64, StandaloneWindows }
