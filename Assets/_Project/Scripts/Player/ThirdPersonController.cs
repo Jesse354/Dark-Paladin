@@ -50,11 +50,11 @@ namespace ClankerStudios.DarkPaladin.Player
 
         [Header("Dodge stub")]
         [SerializeField] private bool dodgeEnabled = true;
-        [SerializeField] private float dodgeDuration = 0.45f;
-        [SerializeField] private float dodgeSpeed = 8f;
+        [SerializeField] private float dodgeDuration = 0.4f;   // ~3.0 m travel: speed eases 100%->50%, so distance = speed*duration*0.75
+        [SerializeField] private float dodgeSpeed = 10f;
         [SerializeField] private float dodgeCooldown = 0.35f;
         [SerializeField] private float iFrameStart = 0.05f;
-        [SerializeField] private float iFrameEnd = 0.32f;
+        [SerializeField] private float iFrameEnd = 0.25f;
 
         private CharacterController _cc;
         private PlayerInputActions _input;
