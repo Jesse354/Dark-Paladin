@@ -2,14 +2,14 @@
 
 **No live Unity import was done.** This report is based on the raw binary FBX and, when available, a read-only Blender cross-check. Unity coordinates below are predictions.
 
-- Generated: 2026-12-31T23:21:06-07:00
-- FBX: `/workspace/dark-paladin/art/rig/Humanoid_Rig_draft_v001.fbx`
-- Blender source: `/workspace/dark-paladin/art/rig/Humanoid_Rig_draft_v001.blend`
-- FBX SHA-256: `fb4f80f5f4ddc5c5aea2fec7c7ad673a4354c27698db9fd74621459f46aa2197`
+- Generated: 2027-01-01T09:51:11-07:00
+- FBX: `/workspace/dark-paladin/art/paladin/paladin_game_v006.fbx`
+- Blender source: `/workspace/dark-paladin/art/paladin/paladin_game_rigged_v006.blend`
+- FBX SHA-256: `3700a0547298e5fdb87d9e089eea2e6686010f21a569b7ce55883d80febe2dc1`
 - Creator: Blender (stable FBX IO) - 4.2.3 LTS - 5.12.4; binary FBX version 7400.
 - Bones: 66 total; 53 intended Humanoid mappings; 13 helpers.
 - Unity Editor detection: No Unity Editor found.
-- Results: **26 PASS, 0 FAIL, 2 UNVERIFIED**.
+- Results: **25 PASS, 0 FAIL, 2 UNVERIFIED**.
 
 The rig is still a draft placeholder. Its low-poly proxy body and this check do not constitute Jesse's approval of final art.
 
@@ -22,15 +22,15 @@ The rig is still a draft placeholder. Its low-poly proxy body and this check do 
 | PASS | Optional Humanoid bones | Found 38/40 optional bones. Absent: LeftEye, RightEye. Eyes and the other optional bones are not required for a valid Humanoid avatar. |
 | PASS | Humanoid parent chains and single Root | Checked nearest mapped Humanoid ancestor for every mapped bone. Root bones: Root. |
 | PASS | Helper bones remain outside Humanoid chains | 13 helper bones: Root, Hand_Prop_L, Hand_Prop_R, Spine_Back_Prop, Cloak_01, Cloak_02, Cloak_03, Hip_L_Prop, Hip_R_Prop, Tabard_F_01, Tabard_F_02, Tabard_B_01, Tabard_B_02. Leaf-bone naming matches: none. All detected helpers branch away from the mapped chains. |
-| PASS | Skin weights and bind pose consistency | 66 skin clusters, 1 saved pose(s). Max bind-position difference 0.000001 m; max linear-transform difference 0.000001. Max influences 1; unweighted vertices 0. |
-| PASS | Root bone does not deform the mesh | Root has 0 nonzero FBX skin weights. Weighted helpers: none. Root has 1 direct child object(s). Unity's mapper can promote a weighted or branching ancestor above Hips into the Hips slot, so Root must remain unweighted. |
+| PASS | Skin weights and bind pose consistency | 66 skin clusters, 1 saved pose(s). Max bind-position difference 0.000001 m; max linear-transform difference 0.000001. Max influences 4; unweighted vertices 0. |
+| PASS | Root bone does not deform the mesh | Root has 0 nonzero FBX skin weights. Weighted helpers: Cloak_01, Cloak_02, Cloak_03, Tabard_F_01, Tabard_F_02, Tabard_B_01, Tabard_B_02. Root has 1 direct child object(s). Unity's mapper can promote a weighted or branching ancestor above Hips into the Hips slot, so Root must remain unweighted. |
 | PASS | Weapon socket helpers carry no skin weights | Checked exported weights of helper bones containing 'Prop'. |
 | PASS | Raw FBX agrees with Blender reimport | Blender 4.2.3 LTS. Maximum position difference 0.000003 m; maximum axis difference 0.0014 degrees. |
 | PASS | Source .blend matches FBX and is in rest pose | Maximum position difference 0.000001 m; maximum axis difference 0.0001 degrees. Source units: METRIC, scale 1.0. Actions: none. Constrained bones: none. |
 | PASS | Independent bone-direction comparison in Blender space | Compared 66 source head-to-tail vectors with the reimported FBX directly in Blender, without Unity conversion. Maximum difference 0.0009 degrees; 41 connected joint directions differ by at most 0.0009 degrees. Maximum Blender X/Y/Z axis differences: 0.0013 / 0.0009 / 0.0014 degrees. |
 | PASS | Uniform, positive unit-scale transforms | Checked all 68 FBX model nodes. World singular-value scale range 0.99999958 to 1.00002068; non-uniformity tolerance 0.0001, unit-scale tolerance 0.001. |
 | PASS | Source meters and FBX unit metadata | UnitScaleFactor = 100, meaning 1 m per FBX unit (FBX metadata is relative to centimeters). |
-| PASS | Character height and floor placement | Target 1.850 m ± 0.010 m. mesh_min_y = -0.0075 m, mesh_max_y = 1.8500 m, mesh_extent = 1.8575 m, source_head_tail_y = 1.8500 m, hips_y = 1.0000 m, head_joint_y = 1.6000 m |
+| PASS | Character height and floor placement | Target 1.850 m ± 0.010 m. mesh_min_y = 0.0000 m, mesh_max_y = 1.8551 m, mesh_extent = 1.8551 m, source_head_tail_y = 1.8500 m, hips_y = 1.0000 m, head_joint_y = 1.6000 m |
 | PASS | Nonzero bone lengths | 66 source bones checked, including terminal bones; minimum source length 0.0190 m. FBX parent-child joint distances also checked. |
 | PASS | FBX global axis convention | Team convention: Up +Y, Front +Z, Coord +X. Actual: UpAxis=1, UpAxisSign=1, FrontAxis=2, FrontAxisSign=1, CoordAxis=0, CoordAxisSign=1 |
 | PASS | Predicted Unity facing and left/right sides | Predicted body forward (0.0000, 0.0000, 1.0000); deviation from +Z 0.000°. Conversion applied to FBX coordinates: X negated for left-handed Unity coordinates. |
@@ -41,16 +41,15 @@ The rig is still a draft placeholder. Its low-poly proxy body and this check do 
 | PASS | Descriptive names and left/right tokens | 46 paired mapped bones match the side-detection expressions in Unity 6000.2.10f1 AvatarAutoMapper. This checks name tokens only; a successful live auto-map is not implied. |
 | PASS | Hips ancestor promotion risk | Estimated ancestors Unity would promote over Hips: none. Root is estimated as not an active skin bone. |
 | PASS | Exported animation curves | No animation stacks or curves are embedded. The file contains a static rest pose. |
-| PASS | Offline execution of Unity reference automapper | 53/53 expected mappings agree with the unmodified Unity 6000.2.10f1 AvatarAutoMapper.cs compiled against minimal offline stubs. Source SHA-256 52a27c9fea366f4002a8b89a72a89deac771c04c8f912d375cf110bfa4e08833. |
 | UNVERIFIED | Live Unity Humanoid auto-mapping | No live Unity import was done. Confirm every Body, Head and Hand slot in Rig > Configure. |
 | UNVERIFIED | Live Unity scale, facing, deformation and root motion | Requires the Unity 6000.2 Editor and actual animation clips. |
-| PASS | Input art files unchanged | SHA-256 comparison across 62 input files. |
+| PASS | Input art files unchanged | SHA-256 comparison across 763 input files. |
 
 ## Fixes for Epsilon
 
 No rig or export change is required. Keep the current bone names, including the `_L` and `_R` suffixes, the hierarchy, and the export settings.
 
-1. Documentation only: correct the roll description in `RIG_SPEC.md`. The left legs' local +Z points forward; the right legs are rolled 180° to mirror them. The existing bone rolls do not need to change.
+No changes required by the offline checks.
 
 ## FBX global settings
 
@@ -79,17 +78,17 @@ UnitScaleFactor 100 is correct for this export convention. Blender stores one FB
 | Object | Type | Parent | Local translation (FBX) | Local rotation (degrees) | Local scale | World position (predicted Unity, m) |
 |---|---|---|---|---|---|---|
 | Humanoid_Rig | Null | — | (0.0000, 0.0000, 0.0000) | (-90.000, 0.000, 0.000) | (1.0000, 1.0000, 1.0000) | (0.0000, 0.0000, 0.0000) |
-| PLACEHOLDER_ProxyBody | Mesh | — | (0.0000, 0.0000, 0.0000) | (-90.000, 0.000, 0.000) | (1.0000, 1.0000, 1.0000) | (0.0000, 0.0000, 0.0000) |
+| DarkPaladin_Mesh | Mesh | — | (0.0000, 0.0000, 0.0000) | (-90.000, 0.000, 0.000) | (1.0000, 1.0000, 1.0000) | (0.0000, 0.0000, 0.0000) |
 
 ## Measurements
 
-- mesh_min_y: -0.0075 m
-- mesh_max_y: 1.8500 m
-- mesh_extent: 1.8575 m
+- mesh_min_y: 0.0000 m
+- mesh_max_y: 1.8551 m
+- mesh_extent: 1.8551 m
 - source_head_tail_y: 1.8500 m
 - hips_y: 1.0000 m
 - head_joint_y: 1.6000 m
-- Mesh `PLACEHOLDER_ProxyBody`: 848 vertices; predicted Unity bounds (-0.9510, -0.0075, -0.1484) to (0.9510, 1.8500, 0.2512) m.
+- Mesh `DarkPaladin_Mesh`: 47954 vertices; predicted Unity bounds (-0.9692, 0.0000, -0.3058) to (0.9692, 1.8551, 0.2693) m.
 
 ### T-pose
 
@@ -135,7 +134,7 @@ The X sign change converts right-handed coordinates into Unity's left-handed sys
 ## Notes
 
 - **Eyes:** LeftEye and RightEye are absent. Both are optional, so there is no need to add them.
-- **Soles:** The proxy mesh extends 7.5 mm below the floor (Y = -0.0075 m). Its top is 1.8500 m high. The offset is within the checker's 20 mm floor tolerance. When creating the final mesh, align the soles with Y = 0 and verify foot placement in Unity.
+- **Soles:** The mesh bottom is at Y = 0.0000 m.
 - **Root:** Root must remain unweighted in this rig and in every future character mesh. Unity's auto-mapper can promote a weighted ancestor of Hips into the Hips slot.
 
 ## Orientation verification
@@ -149,7 +148,7 @@ The source bone directions and the reimported FBX were compared directly in Blen
 - Local Y: direct Blender difference at most 0.0009°; comparing against the conjugated Unity transform basis gives at most 0.0001°, with 0 bone(s) reversed.
 - Local Z: direct Blender difference at most 0.0014°; comparing against the conjugated Unity transform basis gives at most 0.0001°, with 0 bone(s) reversed.
 
-Unity-style coordinate conversion preserves the determinant by changing both the world and local bases of the transform. With the standard X reflection, this also reverses the transform's local X basis. The earlier checker compared that basis with Blender's authored axes and incorrectly reported 180° differences. The authored axes themselves are converted to Unity by changing only their world-space direction, which is what the corrected checker uses. `rig_dump.json` stores those authored directions in `world_axes_unity` and the conjugated Unity basis in `unity_transform_basis_axes`.
+Unity-style coordinate conversion preserves the determinant by conjugating the transform: the conversion followed by its inverse applied on the local side. With the standard X reflection, this also reverses the transform's local X basis. The earlier checker compared that basis with Blender's authored axes and incorrectly reported 180° differences. The authored axes themselves are converted to Unity by changing only their world-space direction, which is what the corrected checker uses. `rig_dump.json` stores those authored directions in `world_axes_unity` and the conjugated Unity basis in `unity_transform_basis_axes`.
 
 ## Bone hierarchy
 
@@ -158,71 +157,71 @@ Depth-first order. Full local transforms, rotations, scales and weights are in `
 | # | Bone (indented) | Parent | Humanoid slot | Rest position, predicted Unity (m) | Rest position, Blender (m) | Source length (m) | Weighted vertices |
 |---:|---|---|---|---|---|---:|---:|
 | 1 | `Root` | Humanoid_Rig | helper | (0.0000, 0.0000, 0.0000) | (0.0000, 0.0000, 0.0000) | 0.2500 | 0 |
-| 2 | &nbsp;&nbsp;`Hips` | Root | Hips | (0.0000, 1.0000, -0.0100) | (0.0000, 0.0100, 1.0000) | 0.1001 | 16 |
-| 3 | &nbsp;&nbsp;&nbsp;&nbsp;`Spine` | Hips | Spine | (0.0000, 1.1000, -0.0050) | (0.0000, 0.0050, 1.1000) | 0.1204 | 16 |
-| 4 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Chest` | Spine | Chest | (0.0000, 1.2200, 0.0050) | (0.0000, -0.0050, 1.2200) | 0.1401 | 16 |
-| 5 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperChest` | Chest | UpperChest | (0.0000, 1.3600, 0.0100) | (0.0000, -0.0100, 1.3600) | 0.1404 | 16 |
-| 6 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Neck` | UpperChest | Neck | (0.0000, 1.5000, 0.0000) | (0.0000, 0.0000, 1.5000) | 0.1005 | 16 |
-| 7 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Head` | Neck | Head | (0.0000, 1.6000, 0.0100) | (0.0000, -0.0100, 1.6000) | 0.2500 | 16 |
-| 8 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Jaw` | Head | Jaw | (0.0000, 1.7000, 0.0200) | (0.0000, -0.0200, 1.7000) | 0.0918 | 16 |
-| 9 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Shoulder_L` | UpperChest | LeftShoulder | (-0.0250, 1.4550, 0.0100) | (0.0250, -0.0100, 1.4550) | 0.1660 | 16 |
-| 10 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperArm_L` | Shoulder_L | LeftUpperArm | (-0.1900, 1.4700, 0.0000) | (0.1900, 0.0000, 1.4700) | 0.3007 | 16 |
-| 11 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerArm_L` | UpperArm_L | LeftLowerArm | (-0.4900, 1.4650, -0.0200) | (0.4900, 0.0200, 1.4650) | 0.2608 | 16 |
-| 12 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_L` | LowerArm_L | LeftHand | (-0.7500, 1.4600, 0.0000) | (0.7500, 0.0000, 1.4600) | 0.1000 | 16 |
-| 13 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_01_L` | Hand_L | LeftIndexProximal | (-0.8450, 1.4600, 0.0350) | (0.8450, -0.0350, 1.4600) | 0.0450 | 16 |
-| 14 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_02_L` | Index_01_L | LeftIndexIntermediate | (-0.8899, 1.4600, 0.0377) | (0.8899, -0.0377, 1.4600) | 0.0280 | 16 |
-| 15 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_03_L` | Index_02_L | LeftIndexDistal | (-0.9179, 1.4600, 0.0394) | (0.9179, -0.0394, 1.4600) | 0.0220 | 16 |
-| 16 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_01_L` | Hand_L | LeftMiddleProximal | (-0.8500, 1.4600, 0.0110) | (0.8500, -0.0110, 1.4600) | 0.0480 | 16 |
-| 17 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_02_L` | Middle_01_L | LeftMiddleIntermediate | (-0.8980, 1.4600, 0.0110) | (0.8980, -0.0110, 1.4600) | 0.0300 | 16 |
-| 18 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_03_L` | Middle_02_L | LeftMiddleDistal | (-0.9280, 1.4600, 0.0110) | (0.9280, -0.0110, 1.4600) | 0.0230 | 16 |
-| 19 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_01_L` | Hand_L | LeftRingProximal | (-0.8450, 1.4600, -0.0130) | (0.8450, 0.0130, 1.4600) | 0.0450 | 16 |
-| 20 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_02_L` | Ring_01_L | LeftRingIntermediate | (-0.8899, 1.4600, -0.0152) | (0.8899, 0.0152, 1.4600) | 0.0280 | 16 |
-| 21 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_03_L` | Ring_02_L | LeftRingDistal | (-0.9179, 1.4600, -0.0166) | (0.9179, 0.0166, 1.4600) | 0.0220 | 16 |
-| 22 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_01_L` | Hand_L | LeftLittleProximal | (-0.8350, 1.4600, -0.0350) | (0.8350, 0.0350, 1.4600) | 0.0360 | 16 |
-| 23 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_02_L` | Little_01_L | LeftLittleIntermediate | (-0.8707, 1.4600, -0.0393) | (0.8707, 0.0393, 1.4600) | 0.0220 | 16 |
-| 24 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_03_L` | Little_02_L | LeftLittleDistal | (-0.8926, 1.4600, -0.0419) | (0.8926, 0.0419, 1.4600) | 0.0190 | 16 |
-| 25 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_01_L` | Hand_L | LeftThumbProximal | (-0.7750, 1.4500, 0.0250) | (0.7750, -0.0250, 1.4500) | 0.0450 | 16 |
-| 26 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_02_L` | Thumb_01_L | LeftThumbIntermediate | (-0.7997, 1.4455, 0.0623) | (0.7997, -0.0623, 1.4455) | 0.0350 | 16 |
-| 27 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_03_L` | Thumb_02_L | LeftThumbDistal | (-0.8260, 1.4438, 0.0854) | (0.8260, -0.0854, 1.4438) | 0.0280 | 16 |
+| 2 | &nbsp;&nbsp;`Hips` | Root | Hips | (0.0000, 1.0000, -0.0100) | (0.0000, 0.0100, 1.0000) | 0.1001 | 6484 |
+| 3 | &nbsp;&nbsp;&nbsp;&nbsp;`Spine` | Hips | Spine | (0.0000, 1.1000, -0.0050) | (0.0000, 0.0050, 1.1000) | 0.1204 | 4519 |
+| 4 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Chest` | Spine | Chest | (0.0000, 1.2200, 0.0050) | (0.0000, -0.0050, 1.2200) | 0.1401 | 7081 |
+| 5 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperChest` | Chest | UpperChest | (0.0000, 1.3600, 0.0100) | (0.0000, -0.0100, 1.3600) | 0.1404 | 11794 |
+| 6 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Neck` | UpperChest | Neck | (0.0000, 1.5000, 0.0000) | (0.0000, 0.0000, 1.5000) | 0.1005 | 2697 |
+| 7 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Head` | Neck | Head | (0.0000, 1.6000, 0.0100) | (0.0000, -0.0100, 1.6000) | 0.2500 | 5824 |
+| 8 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Jaw` | Head | Jaw | (0.0000, 1.7000, 0.0200) | (0.0000, -0.0200, 1.7000) | 0.0918 | 0 |
+| 9 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Shoulder_L` | UpperChest | LeftShoulder | (-0.0250, 1.4550, 0.0100) | (0.0250, -0.0100, 1.4550) | 0.1660 | 2963 |
+| 10 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperArm_L` | Shoulder_L | LeftUpperArm | (-0.1900, 1.4700, 0.0000) | (0.1900, 0.0000, 1.4700) | 0.3007 | 4557 |
+| 11 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerArm_L` | UpperArm_L | LeftLowerArm | (-0.4900, 1.4650, -0.0200) | (0.4900, 0.0200, 1.4650) | 0.2608 | 3794 |
+| 12 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_L` | LowerArm_L | LeftHand | (-0.7500, 1.4600, 0.0000) | (0.7500, 0.0000, 1.4600) | 0.1000 | 1505 |
+| 13 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_01_L` | Hand_L | LeftIndexProximal | (-0.8450, 1.4600, 0.0350) | (0.8450, -0.0350, 1.4600) | 0.0450 | 524 |
+| 14 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_02_L` | Index_01_L | LeftIndexIntermediate | (-0.8899, 1.4600, 0.0377) | (0.8899, -0.0377, 1.4600) | 0.0280 | 362 |
+| 15 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_03_L` | Index_02_L | LeftIndexDistal | (-0.9179, 1.4600, 0.0394) | (0.9179, -0.0394, 1.4600) | 0.0220 | 296 |
+| 16 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_01_L` | Hand_L | LeftMiddleProximal | (-0.8500, 1.4600, 0.0110) | (0.8500, -0.0110, 1.4600) | 0.0480 | 247 |
+| 17 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_02_L` | Middle_01_L | LeftMiddleIntermediate | (-0.8980, 1.4600, 0.0110) | (0.8980, -0.0110, 1.4600) | 0.0300 | 403 |
+| 18 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_03_L` | Middle_02_L | LeftMiddleDistal | (-0.9280, 1.4600, 0.0110) | (0.9280, -0.0110, 1.4600) | 0.0230 | 289 |
+| 19 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_01_L` | Hand_L | LeftRingProximal | (-0.8450, 1.4600, -0.0130) | (0.8450, 0.0130, 1.4600) | 0.0450 | 216 |
+| 20 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_02_L` | Ring_01_L | LeftRingIntermediate | (-0.8899, 1.4600, -0.0152) | (0.8899, 0.0152, 1.4600) | 0.0280 | 210 |
+| 21 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_03_L` | Ring_02_L | LeftRingDistal | (-0.9179, 1.4600, -0.0166) | (0.9179, 0.0166, 1.4600) | 0.0220 | 168 |
+| 22 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_01_L` | Hand_L | LeftLittleProximal | (-0.8350, 1.4600, -0.0350) | (0.8350, 0.0350, 1.4600) | 0.0360 | 176 |
+| 23 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_02_L` | Little_01_L | LeftLittleIntermediate | (-0.8707, 1.4600, -0.0393) | (0.8707, 0.0393, 1.4600) | 0.0220 | 96 |
+| 24 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_03_L` | Little_02_L | LeftLittleDistal | (-0.8926, 1.4600, -0.0419) | (0.8926, 0.0419, 1.4600) | 0.0190 | 85 |
+| 25 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_01_L` | Hand_L | LeftThumbProximal | (-0.7750, 1.4500, 0.0250) | (0.7750, -0.0250, 1.4500) | 0.0450 | 764 |
+| 26 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_02_L` | Thumb_01_L | LeftThumbIntermediate | (-0.7997, 1.4455, 0.0623) | (0.7997, -0.0623, 1.4455) | 0.0350 | 531 |
+| 27 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_03_L` | Thumb_02_L | LeftThumbDistal | (-0.8260, 1.4438, 0.0854) | (0.8260, -0.0854, 1.4438) | 0.0280 | 282 |
 | 28 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_Prop_L` | Hand_L | helper | (-0.8000, 1.4350, 0.0050) | (0.8000, -0.0050, 1.4350) | 0.0800 | 0 |
-| 29 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Shoulder_R` | UpperChest | RightShoulder | (0.0250, 1.4550, 0.0100) | (-0.0250, -0.0100, 1.4550) | 0.1660 | 16 |
-| 30 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperArm_R` | Shoulder_R | RightUpperArm | (0.1900, 1.4700, 0.0000) | (-0.1900, 0.0000, 1.4700) | 0.3007 | 16 |
-| 31 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerArm_R` | UpperArm_R | RightLowerArm | (0.4900, 1.4650, -0.0200) | (-0.4900, 0.0200, 1.4650) | 0.2608 | 16 |
-| 32 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_R` | LowerArm_R | RightHand | (0.7500, 1.4600, 0.0000) | (-0.7500, 0.0000, 1.4600) | 0.1000 | 16 |
-| 33 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_01_R` | Hand_R | RightIndexProximal | (0.8450, 1.4600, 0.0350) | (-0.8450, -0.0350, 1.4600) | 0.0450 | 16 |
-| 34 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_02_R` | Index_01_R | RightIndexIntermediate | (0.8899, 1.4600, 0.0377) | (-0.8899, -0.0377, 1.4600) | 0.0280 | 16 |
-| 35 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_03_R` | Index_02_R | RightIndexDistal | (0.9179, 1.4600, 0.0394) | (-0.9179, -0.0394, 1.4600) | 0.0220 | 16 |
-| 36 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_01_R` | Hand_R | RightMiddleProximal | (0.8500, 1.4600, 0.0110) | (-0.8500, -0.0110, 1.4600) | 0.0480 | 16 |
-| 37 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_02_R` | Middle_01_R | RightMiddleIntermediate | (0.8980, 1.4600, 0.0110) | (-0.8980, -0.0110, 1.4600) | 0.0300 | 16 |
-| 38 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_03_R` | Middle_02_R | RightMiddleDistal | (0.9280, 1.4600, 0.0110) | (-0.9280, -0.0110, 1.4600) | 0.0230 | 16 |
-| 39 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_01_R` | Hand_R | RightRingProximal | (0.8450, 1.4600, -0.0130) | (-0.8450, 0.0130, 1.4600) | 0.0450 | 16 |
-| 40 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_02_R` | Ring_01_R | RightRingIntermediate | (0.8899, 1.4600, -0.0152) | (-0.8899, 0.0152, 1.4600) | 0.0280 | 16 |
-| 41 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_03_R` | Ring_02_R | RightRingDistal | (0.9179, 1.4600, -0.0166) | (-0.9179, 0.0166, 1.4600) | 0.0220 | 16 |
-| 42 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_01_R` | Hand_R | RightLittleProximal | (0.8350, 1.4600, -0.0350) | (-0.8350, 0.0350, 1.4600) | 0.0360 | 16 |
-| 43 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_02_R` | Little_01_R | RightLittleIntermediate | (0.8707, 1.4600, -0.0393) | (-0.8707, 0.0393, 1.4600) | 0.0220 | 16 |
-| 44 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_03_R` | Little_02_R | RightLittleDistal | (0.8926, 1.4600, -0.0419) | (-0.8926, 0.0419, 1.4600) | 0.0190 | 16 |
-| 45 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_01_R` | Hand_R | RightThumbProximal | (0.7750, 1.4500, 0.0250) | (-0.7750, -0.0250, 1.4500) | 0.0450 | 16 |
-| 46 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_02_R` | Thumb_01_R | RightThumbIntermediate | (0.7997, 1.4455, 0.0623) | (-0.7997, -0.0623, 1.4455) | 0.0350 | 16 |
-| 47 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_03_R` | Thumb_02_R | RightThumbDistal | (0.8260, 1.4438, 0.0854) | (-0.8260, -0.0854, 1.4438) | 0.0280 | 16 |
+| 29 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Shoulder_R` | UpperChest | RightShoulder | (0.0250, 1.4550, 0.0100) | (-0.0250, -0.0100, 1.4550) | 0.1660 | 3135 |
+| 30 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`UpperArm_R` | Shoulder_R | RightUpperArm | (0.1900, 1.4700, 0.0000) | (-0.1900, 0.0000, 1.4700) | 0.3007 | 4606 |
+| 31 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerArm_R` | UpperArm_R | RightLowerArm | (0.4900, 1.4650, -0.0200) | (-0.4900, 0.0200, 1.4650) | 0.2608 | 3647 |
+| 32 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_R` | LowerArm_R | RightHand | (0.7500, 1.4600, 0.0000) | (-0.7500, 0.0000, 1.4600) | 0.1000 | 1390 |
+| 33 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_01_R` | Hand_R | RightIndexProximal | (0.8450, 1.4600, 0.0350) | (-0.8450, -0.0350, 1.4600) | 0.0450 | 538 |
+| 34 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_02_R` | Index_01_R | RightIndexIntermediate | (0.8899, 1.4600, 0.0377) | (-0.8899, -0.0377, 1.4600) | 0.0280 | 372 |
+| 35 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Index_03_R` | Index_02_R | RightIndexDistal | (0.9179, 1.4600, 0.0394) | (-0.9179, -0.0394, 1.4600) | 0.0220 | 293 |
+| 36 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_01_R` | Hand_R | RightMiddleProximal | (0.8500, 1.4600, 0.0110) | (-0.8500, -0.0110, 1.4600) | 0.0480 | 252 |
+| 37 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_02_R` | Middle_01_R | RightMiddleIntermediate | (0.8980, 1.4600, 0.0110) | (-0.8980, -0.0110, 1.4600) | 0.0300 | 392 |
+| 38 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Middle_03_R` | Middle_02_R | RightMiddleDistal | (0.9280, 1.4600, 0.0110) | (-0.9280, -0.0110, 1.4600) | 0.0230 | 283 |
+| 39 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_01_R` | Hand_R | RightRingProximal | (0.8450, 1.4600, -0.0130) | (-0.8450, 0.0130, 1.4600) | 0.0450 | 229 |
+| 40 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_02_R` | Ring_01_R | RightRingIntermediate | (0.8899, 1.4600, -0.0152) | (-0.8899, 0.0152, 1.4600) | 0.0280 | 241 |
+| 41 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Ring_03_R` | Ring_02_R | RightRingDistal | (0.9179, 1.4600, -0.0166) | (-0.9179, 0.0166, 1.4600) | 0.0220 | 187 |
+| 42 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_01_R` | Hand_R | RightLittleProximal | (0.8350, 1.4600, -0.0350) | (-0.8350, 0.0350, 1.4600) | 0.0360 | 174 |
+| 43 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_02_R` | Little_01_R | RightLittleIntermediate | (0.8707, 1.4600, -0.0393) | (-0.8707, 0.0393, 1.4600) | 0.0220 | 121 |
+| 44 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Little_03_R` | Little_02_R | RightLittleDistal | (0.8926, 1.4600, -0.0419) | (-0.8926, 0.0419, 1.4600) | 0.0190 | 111 |
+| 45 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_01_R` | Hand_R | RightThumbProximal | (0.7750, 1.4500, 0.0250) | (-0.7750, -0.0250, 1.4500) | 0.0450 | 754 |
+| 46 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_02_R` | Thumb_01_R | RightThumbIntermediate | (0.7997, 1.4455, 0.0623) | (-0.7997, -0.0623, 1.4455) | 0.0350 | 523 |
+| 47 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Thumb_03_R` | Thumb_02_R | RightThumbDistal | (0.8260, 1.4438, 0.0854) | (-0.8260, -0.0854, 1.4438) | 0.0280 | 300 |
 | 48 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Hand_Prop_R` | Hand_R | helper | (0.8000, 1.4350, 0.0050) | (-0.8000, -0.0050, 1.4350) | 0.0800 | 0 |
 | 49 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Spine_Back_Prop` | UpperChest | helper | (0.0000, 1.4400, -0.1000) | (0.0000, 0.1000, 1.4400) | 0.1720 | 0 |
-| 50 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_01` | UpperChest | helper | (0.0000, 1.4900, -0.0900) | (0.0000, 0.0900, 1.4900) | 0.2236 | 0 |
-| 51 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_02` | Cloak_01 | helper | (0.0000, 1.2700, -0.1300) | (0.0000, 0.1300, 1.2700) | 0.2508 | 0 |
-| 52 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_03` | Cloak_02 | helper | (0.0000, 1.0200, -0.1500) | (0.0000, 0.1500, 1.0200) | 0.3002 | 0 |
-| 53 | &nbsp;&nbsp;&nbsp;&nbsp;`UpperLeg_L` | Hips | LeftUpperLeg | (-0.1000, 0.9600, 0.0000) | (0.1000, 0.0000, 0.9600) | 0.4405 | 16 |
-| 54 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerLeg_L` | UpperLeg_L | LeftLowerLeg | (-0.1000, 0.5200, 0.0200) | (0.1000, -0.0200, 0.5200) | 0.4305 | 16 |
-| 55 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Foot_L` | LowerLeg_L | LeftFoot | (-0.1000, 0.0900, 0.0000) | (0.1000, 0.0000, 0.0900) | 0.1544 | 16 |
-| 56 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Toes_L` | Foot_L | LeftToes | (-0.1000, 0.0250, 0.1400) | (0.1000, -0.1400, 0.0250) | 0.1101 | 16 |
-| 57 | &nbsp;&nbsp;&nbsp;&nbsp;`UpperLeg_R` | Hips | RightUpperLeg | (0.1000, 0.9600, 0.0000) | (-0.1000, 0.0000, 0.9600) | 0.4405 | 16 |
-| 58 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerLeg_R` | UpperLeg_R | RightLowerLeg | (0.1000, 0.5200, 0.0200) | (-0.1000, -0.0200, 0.5200) | 0.4305 | 16 |
-| 59 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Foot_R` | LowerLeg_R | RightFoot | (0.1000, 0.0900, 0.0000) | (-0.1000, 0.0000, 0.0900) | 0.1544 | 16 |
-| 60 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Toes_R` | Foot_R | RightToes | (0.1000, 0.0250, 0.1400) | (-0.1000, -0.1400, 0.0250) | 0.1101 | 16 |
+| 50 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_01` | UpperChest | helper | (0.0000, 1.4900, -0.0900) | (0.0000, 0.0900, 1.4900) | 0.2236 | 6508 |
+| 51 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_02` | Cloak_01 | helper | (0.0000, 1.2700, -0.1300) | (0.0000, 0.1300, 1.2700) | 0.2508 | 9686 |
+| 52 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Cloak_03` | Cloak_02 | helper | (0.0000, 1.0200, -0.1500) | (0.0000, 0.1500, 1.0200) | 0.3002 | 9824 |
+| 53 | &nbsp;&nbsp;&nbsp;&nbsp;`UpperLeg_L` | Hips | LeftUpperLeg | (-0.1000, 0.9600, 0.0000) | (0.1000, 0.0000, 0.9600) | 0.4405 | 7864 |
+| 54 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerLeg_L` | UpperLeg_L | LeftLowerLeg | (-0.1000, 0.5200, 0.0200) | (0.1000, -0.0200, 0.5200) | 0.4305 | 6666 |
+| 55 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Foot_L` | LowerLeg_L | LeftFoot | (-0.1000, 0.0900, 0.0000) | (0.1000, 0.0000, 0.0900) | 0.1544 | 4233 |
+| 56 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Toes_L` | Foot_L | LeftToes | (-0.1000, 0.0250, 0.1400) | (0.1000, -0.1400, 0.0250) | 0.1101 | 2229 |
+| 57 | &nbsp;&nbsp;&nbsp;&nbsp;`UpperLeg_R` | Hips | RightUpperLeg | (0.1000, 0.9600, 0.0000) | (-0.1000, 0.0000, 0.9600) | 0.4405 | 7824 |
+| 58 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`LowerLeg_R` | UpperLeg_R | RightLowerLeg | (0.1000, 0.5200, 0.0200) | (-0.1000, -0.0200, 0.5200) | 0.4305 | 6871 |
+| 59 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Foot_R` | LowerLeg_R | RightFoot | (0.1000, 0.0900, 0.0000) | (-0.1000, 0.0000, 0.0900) | 0.1544 | 4246 |
+| 60 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Toes_R` | Foot_R | RightToes | (0.1000, 0.0250, 0.1400) | (-0.1000, -0.1400, 0.0250) | 0.1101 | 2280 |
 | 61 | &nbsp;&nbsp;&nbsp;&nbsp;`Hip_L_Prop` | Hips | helper | (-0.1700, 1.0200, 0.0000) | (0.1700, 0.0000, 1.0200) | 0.1200 | 0 |
 | 62 | &nbsp;&nbsp;&nbsp;&nbsp;`Hip_R_Prop` | Hips | helper | (0.1700, 1.0200, 0.0000) | (-0.1700, 0.0000, 1.0200) | 0.1200 | 0 |
-| 63 | &nbsp;&nbsp;&nbsp;&nbsp;`Tabard_F_01` | Hips | helper | (0.0000, 1.0200, 0.1100) | (0.0000, -0.1100, 1.0200) | 0.2202 | 0 |
-| 64 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Tabard_F_02` | Tabard_F_01 | helper | (0.0000, 0.8000, 0.1200) | (0.0000, -0.1200, 0.8000) | 0.2401 | 0 |
-| 65 | &nbsp;&nbsp;&nbsp;&nbsp;`Tabard_B_01` | Hips | helper | (0.0000, 1.0200, -0.1100) | (0.0000, 0.1100, 1.0200) | 0.2202 | 0 |
-| 66 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Tabard_B_02` | Tabard_B_01 | helper | (0.0000, 0.8000, -0.1200) | (0.0000, 0.1200, 0.8000) | 0.2401 | 0 |
+| 63 | &nbsp;&nbsp;&nbsp;&nbsp;`Tabard_F_01` | Hips | helper | (0.0000, 1.0200, 0.1100) | (0.0000, -0.1100, 1.0200) | 0.2202 | 7304 |
+| 64 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Tabard_F_02` | Tabard_F_01 | helper | (0.0000, 0.8000, 0.1200) | (0.0000, -0.1200, 0.8000) | 0.2401 | 6802 |
+| 65 | &nbsp;&nbsp;&nbsp;&nbsp;`Tabard_B_01` | Hips | helper | (0.0000, 1.0200, -0.1100) | (0.0000, 0.1100, 1.0200) | 0.2202 | 730 |
+| 66 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;`Tabard_B_02` | Tabard_B_01 | helper | (0.0000, 0.8000, -0.1200) | (0.0000, 0.1200, 0.8000) | 0.2401 | 1059 |
 
 ## Humanoid mapping
 
@@ -232,61 +231,61 @@ Required: Hips, Spine, Head, and both sides of UpperLeg, LowerLeg, Foot, UpperAr
 
 | Unity slot | Requirement | Expected FBX bone by name | Offline Unity mapper result |
 |---|---|---|---|
-| Hips | required | Hips | Hips |
-| Spine | required | Spine | Spine |
-| Chest | optional | Chest | Chest |
-| UpperChest | optional | UpperChest | UpperChest |
-| Neck | optional | Neck | Neck |
-| Head | required | Head | Head |
-| Jaw | optional | Jaw | Jaw |
-| LeftShoulder | optional | Shoulder_L | Shoulder_L |
-| LeftUpperArm | required | UpperArm_L | UpperArm_L |
-| LeftLowerArm | required | LowerArm_L | LowerArm_L |
-| LeftHand | required | Hand_L | Hand_L |
-| LeftUpperLeg | required | UpperLeg_L | UpperLeg_L |
-| LeftLowerLeg | required | LowerLeg_L | LowerLeg_L |
-| LeftFoot | required | Foot_L | Foot_L |
-| LeftToes | optional | Toes_L | Toes_L |
-| LeftEye | optional | absent | unmapped |
-| LeftThumbProximal | optional | Thumb_01_L | Thumb_01_L |
-| LeftThumbIntermediate | optional | Thumb_02_L | Thumb_02_L |
-| LeftThumbDistal | optional | Thumb_03_L | Thumb_03_L |
-| LeftIndexProximal | optional | Index_01_L | Index_01_L |
-| LeftIndexIntermediate | optional | Index_02_L | Index_02_L |
-| LeftIndexDistal | optional | Index_03_L | Index_03_L |
-| LeftMiddleProximal | optional | Middle_01_L | Middle_01_L |
-| LeftMiddleIntermediate | optional | Middle_02_L | Middle_02_L |
-| LeftMiddleDistal | optional | Middle_03_L | Middle_03_L |
-| LeftRingProximal | optional | Ring_01_L | Ring_01_L |
-| LeftRingIntermediate | optional | Ring_02_L | Ring_02_L |
-| LeftRingDistal | optional | Ring_03_L | Ring_03_L |
-| LeftLittleProximal | optional | Little_01_L | Little_01_L |
-| LeftLittleIntermediate | optional | Little_02_L | Little_02_L |
-| LeftLittleDistal | optional | Little_03_L | Little_03_L |
-| RightShoulder | optional | Shoulder_R | Shoulder_R |
-| RightUpperArm | required | UpperArm_R | UpperArm_R |
-| RightLowerArm | required | LowerArm_R | LowerArm_R |
-| RightHand | required | Hand_R | Hand_R |
-| RightUpperLeg | required | UpperLeg_R | UpperLeg_R |
-| RightLowerLeg | required | LowerLeg_R | LowerLeg_R |
-| RightFoot | required | Foot_R | Foot_R |
-| RightToes | optional | Toes_R | Toes_R |
-| RightEye | optional | absent | unmapped |
-| RightThumbProximal | optional | Thumb_01_R | Thumb_01_R |
-| RightThumbIntermediate | optional | Thumb_02_R | Thumb_02_R |
-| RightThumbDistal | optional | Thumb_03_R | Thumb_03_R |
-| RightIndexProximal | optional | Index_01_R | Index_01_R |
-| RightIndexIntermediate | optional | Index_02_R | Index_02_R |
-| RightIndexDistal | optional | Index_03_R | Index_03_R |
-| RightMiddleProximal | optional | Middle_01_R | Middle_01_R |
-| RightMiddleIntermediate | optional | Middle_02_R | Middle_02_R |
-| RightMiddleDistal | optional | Middle_03_R | Middle_03_R |
-| RightRingProximal | optional | Ring_01_R | Ring_01_R |
-| RightRingIntermediate | optional | Ring_02_R | Ring_02_R |
-| RightRingDistal | optional | Ring_03_R | Ring_03_R |
-| RightLittleProximal | optional | Little_01_R | Little_01_R |
-| RightLittleIntermediate | optional | Little_02_R | Little_02_R |
-| RightLittleDistal | optional | Little_03_R | Little_03_R |
+| Hips | required | Hips | — |
+| Spine | required | Spine | — |
+| Chest | optional | Chest | — |
+| UpperChest | optional | UpperChest | — |
+| Neck | optional | Neck | — |
+| Head | required | Head | — |
+| Jaw | optional | Jaw | — |
+| LeftShoulder | optional | Shoulder_L | — |
+| LeftUpperArm | required | UpperArm_L | — |
+| LeftLowerArm | required | LowerArm_L | — |
+| LeftHand | required | Hand_L | — |
+| LeftUpperLeg | required | UpperLeg_L | — |
+| LeftLowerLeg | required | LowerLeg_L | — |
+| LeftFoot | required | Foot_L | — |
+| LeftToes | optional | Toes_L | — |
+| LeftEye | optional | absent | — |
+| LeftThumbProximal | optional | Thumb_01_L | — |
+| LeftThumbIntermediate | optional | Thumb_02_L | — |
+| LeftThumbDistal | optional | Thumb_03_L | — |
+| LeftIndexProximal | optional | Index_01_L | — |
+| LeftIndexIntermediate | optional | Index_02_L | — |
+| LeftIndexDistal | optional | Index_03_L | — |
+| LeftMiddleProximal | optional | Middle_01_L | — |
+| LeftMiddleIntermediate | optional | Middle_02_L | — |
+| LeftMiddleDistal | optional | Middle_03_L | — |
+| LeftRingProximal | optional | Ring_01_L | — |
+| LeftRingIntermediate | optional | Ring_02_L | — |
+| LeftRingDistal | optional | Ring_03_L | — |
+| LeftLittleProximal | optional | Little_01_L | — |
+| LeftLittleIntermediate | optional | Little_02_L | — |
+| LeftLittleDistal | optional | Little_03_L | — |
+| RightShoulder | optional | Shoulder_R | — |
+| RightUpperArm | required | UpperArm_R | — |
+| RightLowerArm | required | LowerArm_R | — |
+| RightHand | required | Hand_R | — |
+| RightUpperLeg | required | UpperLeg_R | — |
+| RightLowerLeg | required | LowerLeg_R | — |
+| RightFoot | required | Foot_R | — |
+| RightToes | optional | Toes_R | — |
+| RightEye | optional | absent | — |
+| RightThumbProximal | optional | Thumb_01_R | — |
+| RightThumbIntermediate | optional | Thumb_02_R | — |
+| RightThumbDistal | optional | Thumb_03_R | — |
+| RightIndexProximal | optional | Index_01_R | — |
+| RightIndexIntermediate | optional | Index_02_R | — |
+| RightIndexDistal | optional | Index_03_R | — |
+| RightMiddleProximal | optional | Middle_01_R | — |
+| RightMiddleIntermediate | optional | Middle_02_R | — |
+| RightMiddleDistal | optional | Middle_03_R | — |
+| RightRingProximal | optional | Ring_01_R | — |
+| RightRingIntermediate | optional | Ring_02_R | — |
+| RightRingDistal | optional | Ring_03_R | — |
+| RightLittleProximal | optional | Little_01_R | — |
+| RightLittleIntermediate | optional | Little_02_R | — |
+| RightLittleDistal | optional | Little_03_R | — |
 
 ### Name matching and left/right detection
 
@@ -295,10 +294,6 @@ Unity's [avatar import manual](https://docs.unity3d.com/6000.2/Documentation/Man
 Unity's public [AvatarAutoMapper.cs at 6000.2.10f1](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2.10f1/Editor/Mono/Inspector/Avatar/AvatarAutoMapper.cs) matches the words `left` and `right`, and also matches a single `l` or `r` delimited by the start/end of the name or by space, `.`, `:`, `_` or `-`. Matching sides add 15 points; conflicting sides subtract 1000. It combines these scores with substring keywords, hierarchy, direction and relative bone lengths. Examples from that file: `shoulder`, `up`, `lo`/ `fore`/ `elbow`, `hand`/ `wrist`, `foot`/ `ankle`, and finger keywords such as `thu`, `ind`, `mid`, `rin`, `lit`.
 
 Therefore `_L`/`_R` names are likely to auto-map, and renaming to `LeftUpperArm` style is not necessary on this evidence. This is still not a live Unity result.
-
-The optional offline run compiled the unmodified mapper from Unity's 6000.2.10f1 reference source against small standalone replacements for Unity math and Transform types. It used an estimated list of active skin bones and a synthetic prefab root. Unity's importer could produce a slightly different hierarchy. Unity reference source is not redistributed with this tool.
-
-Diagnostic rerun treating `Root` as an active skin bone: the mapper assigned the Hips slot to **Root**. After body mapping, Unity walks upward from Hips and promotes consecutive ancestors that are active bones. Keep Root free of skin weights and avoid adding extra branches directly under Root.
 
 ## Rolls and helpers
 

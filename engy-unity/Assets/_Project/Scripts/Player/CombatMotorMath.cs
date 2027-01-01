@@ -13,6 +13,19 @@ namespace ClankerStudios.DarkPaladin.Player
             return Mathf.Clamp01(scale);
         }
 
+        /// <summary>
+        /// Dash displacement after <paramref name="t"/> seconds. Speed eases linearly from
+        /// <paramref name="startSpeed"/> to half of it over <paramref name="duration"/>, so
+        /// D(t) = v0 * (t - 0.25 * t^2 / duration) and the full dash is v0 * duration * 0.75
+        /// (16 m/s, 0.25 s: 16t - 16t^2, 3.0 m). Matches the curve the dash clips are planted against.
+        /// </summary>
+        public static float DashDistance(float t, float duration, float startSpeed)
+        {
+            if (duration <= 0f) return 0f;
+            float tc = Mathf.Clamp(t, 0f, duration);
+            return startSpeed * (tc - 0.25f * tc * tc / duration);
+        }
+
         /// <summary>Null gate allows the dodge. Otherwise the gate decides.</summary>
         public static bool PassesDodgeGate(Func<bool> gate)
         {

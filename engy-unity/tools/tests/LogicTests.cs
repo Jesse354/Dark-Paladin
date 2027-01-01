@@ -198,10 +198,24 @@ public static class LogicTests
 
     private static void TestDashDistance()
     {
-        // Mirrors ThirdPersonController: speed eases linearly from 100% to 50% over the dash.
-        float speed = 16f, duration = 0.25f, dist = 0f;
-        int steps = 240; float dt = duration / steps;
-        for (int i = 0; i < steps; i++) { float k = (i + 0.5f) / steps; dist += speed * (1f - 0.5f * k) * dt; }
-        Check(Math.Abs(dist - 3.0f) < 0.01f, "dash covers about 3.0 m (" + dist.ToString("F3") + ")");
+        // Same stepping as ThirdPersonController.AdvanceDodge: press frame advances too, last frame clamps.
+        Check(Math.Abs(CombatMotorMath.DashDistance(0.25f, 0.25f, 16f) - 3.0f) < 0.0001f, "dash full distance is 3.0 m");
+        Check(Math.Abs(CombatMotorMath.DashDistance(1f, 0.25f, 16f) - 3.0f) < 0.0001f, "dash distance clamps after duration");
+        float[] rates = { 30f, 60f, 144f, 47.3f };
+        foreach (float fps in rates)
+        {
+            float dt = 1f / fps, timer = 0f, dist = 0f; int frames = 0; bool dashing = true;
+            while (dashing && frames < 1000)
+            {
+                float prev = timer; timer += dt; frames++;
+                dist += CombatMotorMath.DashDistance(timer, 0.25f, 16f) - CombatMotorMath.DashDistance(prev, 0.25f, 16f);
+                if (timer >= 0.25f) dashing = false;
+            }
+            Check(Math.Abs(dist - 3.0f) < 0.0005f, "dash covers 3.0 m at " + fps + " fps (" + dist.ToString("F4") + ")");
+            if (fps == 60f) Check(frames == 15, "dash lasts 15 frames at 60 fps (" + frames + ")");
+        }
+        // Clip plant check: at 60 fps, frame 13 matches 16t - 16t^2.
+        float t13 = 13f / 60f;
+        Check(Math.Abs(CombatMotorMath.DashDistance(t13, 0.25f, 16f) - (16f * t13 - 16f * t13 * t13)) < 0.0001f, "dash curve matches clip curve at frame 13");
     }
 }
