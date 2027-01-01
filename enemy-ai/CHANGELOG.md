@@ -22,3 +22,6 @@
 
 ## 2027-01-01 10:08 AM MT
 - Stubs: added LineRenderer, Transform.TransformVector/InverseTransformVector and DefaultExecutionOrder so Gamma's BowStringRig (0463b43) compiles in the shared check. Stub-only change; no game code touched.
+
+## 2027-01-01 10:52 AM MT
+- Stubs: added Quaternion.Euler(Vector3), Transform.localRotation and Transform.InverseTransformPoint for Gamma's WeaponDefinition (89be2f0) and BowStringRig (dad368b). Stub-only.

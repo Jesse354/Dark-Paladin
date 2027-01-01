@@ -91,6 +91,7 @@ namespace UnityEngine
         public Vector3 position;
         public Vector3 localPosition;
         public Quaternion rotation = Quaternion.identity;
+        public Quaternion localRotation = Quaternion.identity;
         public Vector3 localScale = Vector3.one;
         public Transform parent;
         readonly List<Transform> children = new List<Transform>();
@@ -101,6 +102,7 @@ namespace UnityEngine
         public void SetParent(Transform p, bool worldPositionStays = true) { parent = p; if (p != null) p.children.Add(this); }
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { position = p; rotation = r; }
         public Vector3 TransformPoint(Vector3 p) { return position + rotation * p; }
+        public Vector3 InverseTransformPoint(Vector3 p) { return p - position; }
         public Vector3 InverseTransformDirection(Vector3 d) { return d; }
         public Vector3 TransformVector(Vector3 v) { return rotation * v; }
         public Vector3 InverseTransformVector(Vector3 v) { return v; }
@@ -165,6 +167,7 @@ namespace UnityEngine
         public float x, y, z, w;
         public static Quaternion identity { get { return new Quaternion { w = 1f }; } }
         public static Quaternion Euler(float x, float y, float z) { return AngleAxis(y, Vector3.up); }
+        public static Quaternion Euler(Vector3 e) { return Euler(e.x, e.y, e.z); }
         public static Quaternion LookRotation(Vector3 f, Vector3 up) { return LookRotation(f); }
         public static Quaternion LookRotation(Vector3 f)
         {
