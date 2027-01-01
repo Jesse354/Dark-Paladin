@@ -1,0 +1,39 @@
+# Unity generated (any Unity project folder in this repo)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+crashlytics-buildid.txt
+sysinfo.txt
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+# Blender backups, Python caches
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+# Offline compile-check outputs (rebuildable)
+combat/.verify/
+**/tools/logic-check/bin/
+# Local exports and private notes never go in the repo
+exports/
+*.private.md
+prompts/
