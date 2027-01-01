@@ -67,6 +67,7 @@ namespace UnityEngine
         public Transform parent { get; set; }
         public void SetParent(Transform p, bool worldPositionStays) { }
         public void SetPositionAndRotation(Vector3 p, Quaternion r) { }
+        public Vector3 InverseTransformDirection(Vector3 d) { return d; }
         public bool IsChildOf(Transform t) { return false; }
         public Vector3 TransformPoint(Vector3 p) { return p; }
         public IEnumerator GetEnumerator() { yield break; }

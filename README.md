@@ -38,7 +38,7 @@ Cinemachine 3 is in the manifest for later cinematic shots. Gameplay camera is c
 | Look | Mouse | Right stick |
 | Sprint | Left Shift | Left stick press |
 | Jump | Space (disabled by default; `JumpEnabled`) | South button |
-| Dodge | Left Ctrl | East button |
+| Dash | Left Ctrl | East button |
 | Lock on / release | Q or middle mouse | Right stick press |
 | Switch target | Z left, X right | Right shoulder (right) |
 
@@ -157,4 +157,4 @@ Use **in-place animations** and code-driven movement. The controller owns displa
 
 I agree with in-place + code-driven movement for the player. Enemies can use the same policy so the shared rig stays interchangeable.
 
-Animator parameters the controller writes when they exist: `Speed`, `MoveX`, `MoveY`, `Grounded`, `VerticalSpeed`, `Jump` (trigger), `Dodge` (trigger), `LockedOn`, `Sprinting`. Missing Animator or missing parameters are ignored. Call `ThirdPersonController.SetAnimator` after parenting the rig.
+Animator parameters the controller writes when they exist: `Speed`, `MoveX`, `MoveY`, `Grounded`, `VerticalSpeed`, `Jump` (trigger), `Dash` (trigger), `DashX`/`DashY` (dash direction relative to facing: x right, y forward), `IsLockedOn`, `Sprinting`. These names match Gamma's `CombatAnimatorBridge`; the controller is the only writer of the dash and lock-on parameters. Missing Animator or missing parameters are ignored. Call `ThirdPersonController.SetAnimator` after parenting the rig.

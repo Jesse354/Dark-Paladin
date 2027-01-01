@@ -77,8 +77,8 @@ namespace ClankerStudios.DarkPaladin.Player
         private Vector3 _dodgeDirection;
         private bool _iFramesActive;
 
-        private bool _hasSpeed, _hasMoveX, _hasMoveY, _hasGrounded, _hasVertical, _hasJump, _hasDodge, _hasLockedOn, _hasSprint;
-        private int _speedHash, _moveXHash, _moveYHash, _groundedHash, _verticalHash, _jumpHash, _dodgeHash, _lockedOnHash, _sprintHash;
+        private bool _hasSpeed, _hasMoveX, _hasMoveY, _hasGrounded, _hasVertical, _hasJump, _hasDash, _hasDashX, _hasDashY, _hasLockedOn, _hasSprint;
+        private int _speedHash, _moveXHash, _moveYHash, _groundedHash, _verticalHash, _jumpHash, _dashHash, _dashXHash, _dashYHash, _lockedOnHash, _sprintHash;
         private Animator _cachedAnimatorForParams;
 
         public bool IsGrounded { get { return _grounded; } }
@@ -308,7 +308,14 @@ namespace ClankerStudios.DarkPaladin.Player
             _planarSpeed = 0f;
             Action dodged = Dodged;
             if (dodged != null) dodged();
-            if (animator != null && _hasDodge && AnimatorReady()) animator.SetTrigger(_dodgeHash);
+            if (animator != null && AnimatorReady())
+            {
+                // Direction relative to the paladin's facing: x = right, y = forward.
+                Vector3 local = transform.InverseTransformDirection(_dodgeDirection);
+                if (_hasDashX) animator.SetFloat(_dashXHash, local.x);
+                if (_hasDashY) animator.SetFloat(_dashYHash, local.z);
+                if (_hasDash) animator.SetTrigger(_dashHash);
+            }
         }
 
         /// <summary>Ends a dodge early and guarantees the i-frame end event fires if i-frames were active.</summary>
@@ -465,7 +472,7 @@ namespace ClankerStudios.DarkPaladin.Player
 
         private void CacheAnimatorParameters()
         {
-            _hasSpeed = _hasMoveX = _hasMoveY = _hasGrounded = _hasVertical = _hasJump = _hasDodge = _hasLockedOn = _hasSprint = false;
+            _hasSpeed = _hasMoveX = _hasMoveY = _hasGrounded = _hasVertical = _hasJump = _hasDash = _hasDashX = _hasDashY = _hasLockedOn = _hasSprint = false;
             _cachedAnimatorForParams = animator;
             if (animator == null || animator.runtimeAnimatorController == null) return;
 
@@ -475,8 +482,11 @@ namespace ClankerStudios.DarkPaladin.Player
             _groundedHash = Animator.StringToHash("Grounded");
             _verticalHash = Animator.StringToHash("VerticalSpeed");
             _jumpHash = Animator.StringToHash("Jump");
-            _dodgeHash = Animator.StringToHash("Dodge");
-            _lockedOnHash = Animator.StringToHash("LockedOn");
+            // One animator name set, shared with Gamma's docs and Epsilon's clips: Dash trigger + DashX/DashY (local direction).
+            _dashHash = Animator.StringToHash("Dash");
+            _dashXHash = Animator.StringToHash("DashX");
+            _dashYHash = Animator.StringToHash("DashY");
+            _lockedOnHash = Animator.StringToHash("IsLockedOn");
             _sprintHash = Animator.StringToHash("Sprinting");
 
             AnimatorControllerParameter[] ps = animator.parameters;
@@ -490,7 +500,9 @@ namespace ClankerStudios.DarkPaladin.Player
                 else if (h == _groundedHash) _hasGrounded = true;
                 else if (h == _verticalHash) _hasVertical = true;
                 else if (h == _jumpHash) _hasJump = true;
-                else if (h == _dodgeHash) _hasDodge = true;
+                else if (h == _dashHash) _hasDash = true;
+                else if (h == _dashXHash) _hasDashX = true;
+                else if (h == _dashYHash) _hasDashY = true;
                 else if (h == _lockedOnHash) _hasLockedOn = true;
                 else if (h == _sprintHash) _hasSprint = true;
             }
