@@ -8,7 +8,7 @@ Companion docs: [technique-research.md](technique-research.md), [../README.md](.
 ## 1. Ownership boundaries
 - **Health, damage application, death, i-frames on Health:** Michael's shared `Health`. Combat does **not** implement health. Hurtboxes resolve block, parry, dodge, weakness and poise, then call `ClankerStudios.DarkPaladin.Core.IDamageable.TakeDamage(DamageInfo)` with the resolved amount. Health exposes `BeginInvulnerable()`/`EndInvulnerable()`, driven by Engy's dodge events, not by combat.
 - **Poise and stagger:** combat (`PoiseComponent`), for the paladin and enemies. Enemy AI (Cortana) only subscribes to `Staggered`, `GuardBroken`, `Parried` and `PoiseRecovered`.
-- **Movement, controller, camera, dodge movement and dodge i-frame events:** Engy. Combat talks to movement through `ICombatMotor`, to input through `ICombatInput`, and requests dodges through `DodgeRequested`.
+- **Movement, controller, camera, dodge movement and dodge i-frame events:** Engy. Combat talks to movement through `ICombatMotor`, to input through `ICombatInput`, and supplies `ThirdPersonController.CanDodgeGate` and reacts to `ThirdPersonController.Dodged` through `ControllerCombatBridge`.
 - **Lock-on (selection, switching, camera):** Engy (`LockOnSystem`). Combat reads the current target through `ILockOnProvider`.
 - **Enemy AI and telegraphs:** Cortana. Enemy weaknesses are data (`WeaknessProfile`).
 
@@ -110,8 +110,10 @@ If playtests show dodge or attack spam, add a light stamina meter later: 100 sta
 - **i-frames: frames 3–15** (13 f, ~217 ms). Dodge startup frames 0–2 are vulnerable.
 - Recovery 8 f after the travel; dodge cooldown 30 f.
 - Dodge cancels attack recovery from 50%, and bow aim at any time (cancels the shot).
-- i-frames (frames 3–15) are owned by Engy's controller, which raises i-frame begin/end events that drive Michael's `Health.BeginInvulnerable()`/`EndInvulnerable()`. Combat does not set i-frames. The paladin's Hurtbox reads the forwarded events only to skip parry/poise resolution while dodging.
-- Combat raises `DodgeRequested(direction)`; Engy's controller performs the ~3 m dodge and calls `EndExternalDodge()` when done.
+- Engy's `ThirdPersonController` is the only reader of the dodge button and owns dodge movement and i-frames. Its i-frame begin/end events drive Michael's `Health.BeginInvulnerable()`/`EndInvulnerable()`. Combat does not set i-frames. `ControllerCombatBridge` forwards those events to the paladin's hurtboxes, which skip parry/poise resolution while dodging.
+- `CombatController.CanDodge()` is the controller's `CanDodgeGate`: false during attack startup, active frames and recovery before `AttackDefinition.dodgeCancelStart`; true afterwards and when idle or aiming the bow. It also stays false during parry startup/active and the first half of parry recovery, and during stagger, guard break, weapon switch, an ability lock or a disabled/cutscene state.
+- When the controller raises `Dodged`, combat cancels the current attack or bow draw: the combo resets, hitboxes turn off, and no arrow is released.
+- Tuning note: Engy's controller currently defaults to 0.45 s at 8 m/s (3.6 m), i-frames from 0.05 s to 0.32 s, and a 0.35 s cooldown. These differ from the design targets above; Engy owns the final values.
 
 ## 9. Guard break and blocking
 - Enemies can block (proposal: shield cultist, maybe bosses). A blocking hurtbox reports `IsBlocking` and a frontal block arc (default 120°).
