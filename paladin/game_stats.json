@@ -1,0 +1,217 @@
+{
+  "total_tris": 44212,
+  "by_slot": {
+    "Armor": 32352,
+    "Cloth": 11072,
+    "Leather": 788
+  },
+  "bbox": {
+    "min": [
+      -0.9501,
+      -0.258,
+      0.0
+    ],
+    "max": [
+      0.9501,
+      0.2825,
+      1.8547
+    ]
+  },
+  "parts": {
+    "Helm_Outer": {
+      "tris": 4736,
+      "mat_slot": "Armor",
+      "part_tag": "helm"
+    },
+    "Helm_VisorCore": {
+      "tris": 288,
+      "mat_slot": "Armor",
+      "part_tag": "visor_glow"
+    },
+    "Gorget": {
+      "tris": 236,
+      "mat_slot": "Armor",
+      "part_tag": "gorget"
+    },
+    "Pauldron_L": {
+      "tris": 9552,
+      "mat_slot": "Armor",
+      "part_tag": "pauldron_L"
+    },
+    "Pauldron_R": {
+      "tris": 9552,
+      "mat_slot": "Armor",
+      "part_tag": "pauldron_R"
+    },
+    "Arm_Chainmail_L": {
+      "tris": 516,
+      "mat_slot": "Armor",
+      "part_tag": "arm_chainmail_L"
+    },
+    "Rerebrace_L": {
+      "tris": 276,
+      "mat_slot": "Armor",
+      "part_tag": "rerebrace_L"
+    },
+    "Couter_L": {
+      "tris": 288,
+      "mat_slot": "Armor",
+      "part_tag": "couter_L"
+    },
+    "Vambrace_L": {
+      "tris": 436,
+      "mat_slot": "Armor",
+      "part_tag": "vambrace_L"
+    },
+    "Gauntlet_Palm_L": {
+      "tris": 108,
+      "mat_slot": "Armor",
+      "part_tag": "gauntlet_palm_L"
+    },
+    "Gauntlet_Index_L": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Index_L"
+    },
+    "Gauntlet_Middle_L": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Middle_L"
+    },
+    "Gauntlet_Ring_L": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Ring_L"
+    },
+    "Gauntlet_Little_L": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Little_L"
+    },
+    "Gauntlet_Thumb_L": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Thumb_L"
+    },
+    "Arm_Chainmail_R": {
+      "tris": 516,
+      "mat_slot": "Armor",
+      "part_tag": "arm_chainmail_R"
+    },
+    "Rerebrace_R": {
+      "tris": 276,
+      "mat_slot": "Armor",
+      "part_tag": "rerebrace_R"
+    },
+    "Couter_R": {
+      "tris": 288,
+      "mat_slot": "Armor",
+      "part_tag": "couter_R"
+    },
+    "Vambrace_R": {
+      "tris": 436,
+      "mat_slot": "Armor",
+      "part_tag": "vambrace_R"
+    },
+    "Gauntlet_Palm_R": {
+      "tris": 108,
+      "mat_slot": "Armor",
+      "part_tag": "gauntlet_palm_R"
+    },
+    "Gauntlet_Index_R": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Index_R"
+    },
+    "Gauntlet_Middle_R": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Middle_R"
+    },
+    "Gauntlet_Ring_R": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Ring_R"
+    },
+    "Gauntlet_Little_R": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Little_R"
+    },
+    "Gauntlet_Thumb_R": {
+      "tris": 132,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Thumb_R"
+    },
+    "UpperLeg_Mail_L": {
+      "tris": 396,
+      "mat_slot": "Armor",
+      "part_tag": "upperleg_L"
+    },
+    "Poleyn_L": {
+      "tris": 288,
+      "mat_slot": "Armor",
+      "part_tag": "poleyn_L"
+    },
+    "Greave_L": {
+      "tris": 516,
+      "mat_slot": "Armor",
+      "part_tag": "greave_L"
+    },
+    "Sabaton_L": {
+      "tris": 412,
+      "mat_slot": "Armor",
+      "part_tag": "sabaton_L"
+    },
+    "UpperLeg_Mail_R": {
+      "tris": 396,
+      "mat_slot": "Armor",
+      "part_tag": "upperleg_R"
+    },
+    "Poleyn_R": {
+      "tris": 288,
+      "mat_slot": "Armor",
+      "part_tag": "poleyn_R"
+    },
+    "Greave_R": {
+      "tris": 516,
+      "mat_slot": "Armor",
+      "part_tag": "greave_R"
+    },
+    "Sabaton_R": {
+      "tris": 412,
+      "mat_slot": "Armor",
+      "part_tag": "sabaton_R"
+    },
+    "Torso_UnderArmor": {
+      "tris": 196,
+      "mat_slot": "Armor",
+      "part_tag": "torso_core"
+    },
+    "Surcoat": {
+      "tris": 7248,
+      "mat_slot": "Cloth",
+      "part_tag": "surcoat"
+    },
+    "Cloak": {
+      "tris": 3824,
+      "mat_slot": "Cloth",
+      "part_tag": "cloak"
+    },
+    "Belt_Main": {
+      "tris": 632,
+      "mat_slot": "Leather",
+      "part_tag": "belt"
+    },
+    "Belt_Buckle": {
+      "tris": 72,
+      "mat_slot": "Leather",
+      "part_tag": "belt_buckle"
+    },
+    "Belt_Strap": {
+      "tris": 84,
+      "mat_slot": "Leather",
+      "part_tag": "belt_strap"
+    }
+  }
+}

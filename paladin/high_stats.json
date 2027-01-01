@@ -1,0 +1,215 @@
+{
+  "total_tris": 468816,
+  "by_slot": {
+    "Armor": 361900,
+    "Cloth": 104848,
+    "Leather": 2068
+  },
+  "parts": {
+    "Helm_Outer": {
+      "tris": 43776,
+      "mat_slot": "Armor",
+      "part_tag": "helm"
+    },
+    "Helm_VisorCore": {
+      "tris": 624,
+      "mat_slot": "Armor",
+      "part_tag": "visor_glow"
+    },
+    "Gorget": {
+      "tris": 5184,
+      "mat_slot": "Armor",
+      "part_tag": "gorget"
+    },
+    "Pauldron_L": {
+      "tris": 130688,
+      "mat_slot": "Armor",
+      "part_tag": "pauldron_L"
+    },
+    "Pauldron_R": {
+      "tris": 130560,
+      "mat_slot": "Armor",
+      "part_tag": "pauldron_R"
+    },
+    "Arm_Chainmail_L": {
+      "tris": 4736,
+      "mat_slot": "Armor",
+      "part_tag": "arm_chainmail_L"
+    },
+    "Rerebrace_L": {
+      "tris": 700,
+      "mat_slot": "Armor",
+      "part_tag": "rerebrace_L"
+    },
+    "Couter_L": {
+      "tris": 2592,
+      "mat_slot": "Armor",
+      "part_tag": "couter_L"
+    },
+    "Vambrace_L": {
+      "tris": 4224,
+      "mat_slot": "Armor",
+      "part_tag": "vambrace_L"
+    },
+    "Gauntlet_Palm_L": {
+      "tris": 156,
+      "mat_slot": "Armor",
+      "part_tag": "gauntlet_palm_L"
+    },
+    "Gauntlet_Index_L": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Index_L"
+    },
+    "Gauntlet_Middle_L": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Middle_L"
+    },
+    "Gauntlet_Ring_L": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Ring_L"
+    },
+    "Gauntlet_Little_L": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Little_L"
+    },
+    "Gauntlet_Thumb_L": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Thumb_L"
+    },
+    "Arm_Chainmail_R": {
+      "tris": 4736,
+      "mat_slot": "Armor",
+      "part_tag": "arm_chainmail_R"
+    },
+    "Rerebrace_R": {
+      "tris": 700,
+      "mat_slot": "Armor",
+      "part_tag": "rerebrace_R"
+    },
+    "Couter_R": {
+      "tris": 2592,
+      "mat_slot": "Armor",
+      "part_tag": "couter_R"
+    },
+    "Vambrace_R": {
+      "tris": 4224,
+      "mat_slot": "Armor",
+      "part_tag": "vambrace_R"
+    },
+    "Gauntlet_Palm_R": {
+      "tris": 156,
+      "mat_slot": "Armor",
+      "part_tag": "gauntlet_palm_R"
+    },
+    "Gauntlet_Index_R": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Index_R"
+    },
+    "Gauntlet_Middle_R": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Middle_R"
+    },
+    "Gauntlet_Ring_R": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Ring_R"
+    },
+    "Gauntlet_Little_R": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Little_R"
+    },
+    "Gauntlet_Thumb_R": {
+      "tris": 204,
+      "mat_slot": "Armor",
+      "part_tag": "finger_Thumb_R"
+    },
+    "UpperLeg_Mail_L": {
+      "tris": 3712,
+      "mat_slot": "Armor",
+      "part_tag": "upperleg_L"
+    },
+    "Poleyn_L": {
+      "tris": 2592,
+      "mat_slot": "Armor",
+      "part_tag": "poleyn_L"
+    },
+    "Greave_L": {
+      "tris": 4736,
+      "mat_slot": "Armor",
+      "part_tag": "greave_L"
+    },
+    "Sabaton_L": {
+      "tris": 908,
+      "mat_slot": "Armor",
+      "part_tag": "sabaton_L"
+    },
+    "UpperLeg_Mail_R": {
+      "tris": 3712,
+      "mat_slot": "Armor",
+      "part_tag": "upperleg_R"
+    },
+    "Poleyn_R": {
+      "tris": 2592,
+      "mat_slot": "Armor",
+      "part_tag": "poleyn_R"
+    },
+    "Greave_R": {
+      "tris": 4736,
+      "mat_slot": "Armor",
+      "part_tag": "greave_R"
+    },
+    "Sabaton_R": {
+      "tris": 908,
+      "mat_slot": "Armor",
+      "part_tag": "sabaton_R"
+    },
+    "Torso_UnderArmor": {
+      "tris": 316,
+      "mat_slot": "Armor",
+      "part_tag": "torso_core"
+    },
+    "Surcoat": {
+      "tris": 66560,
+      "mat_slot": "Cloth",
+      "part_tag": "surcoat"
+    },
+    "Cloak": {
+      "tris": 35264,
+      "mat_slot": "Cloth",
+      "part_tag": "cloak"
+    },
+    "Belt_Main": {
+      "tris": 952,
+      "mat_slot": "Leather",
+      "part_tag": "belt"
+    },
+    "Belt_Buckle": {
+      "tris": 648,
+      "mat_slot": "Leather",
+      "part_tag": "belt_buckle"
+    },
+    "Belt_Strap": {
+      "tris": 468,
+      "mat_slot": "Leather",
+      "part_tag": "belt_strap"
+    },
+    "High_Cross_Front": {
+      "tris": 1512,
+      "mat_slot": "Cloth",
+      "part_tag": "cross_relief"
+    },
+    "High_Cross_Back": {
+      "tris": 1512,
+      "mat_slot": "Cloth",
+      "part_tag": "cross_relief"
+    }
+  }
+}
