@@ -50,7 +50,7 @@ Branch: `main` (all team code in one Unity project).
 
 ## Enemies
 
-14. Stop Play mode if it is running. Choose **Clanker Studios > AI > Build Enemy Test Arena**. This opens **Assets/_Project/AI/Scenes/EnemyTestArena.unity**. Check **Window > General > Console** for red errors.
+14. Stop Play mode if it is running. Choose **Clanker Studios > AI > Build Enemy Test Arena**. This opens **Assets/_Project/AI/Scenes/EnemyTestArena.unity**. Check **Window > General > Console** for red errors. The enemy arena creates or reuses the full sword and axe weapons from the melee test arena, so you can build either arena first. If you built the enemy arena with an earlier version, run this menu again to update its weapons.
 15. Optional: drag a player into the Hierarchy and save. Run the same menu again. There should still be only one arena, and your player should stay where you left it.
 16. Press **Play** and click the Game window. You should see two red swordsmen, one blue shield cultist, and one green archer on the raised ledge about 20 m away. The display in the upper-right corner should say **NavMesh**. **F2** hides or shows this enemy display in this arena. The controls are the same as in the combat test above.
 17. Without pressing Q, wait for an enemy to notice you. The camera should lock on to an enemy by itself. The display should say **Lock-on notified of combat start: yes**.
@@ -60,6 +60,8 @@ Branch: `main` (all team code in one Unity project).
     - [ ] Arrows start at the bow on the archer's left side and fly point-first toward you. An arrow you don't dodge hurts you. Dodging with **Left Ctrl** at the right time avoids it.
     - [ ] Lead the enemies near the walls and the ledge. Enemies and arrows don't pass through walls, and the archer stays on its ledge.
     - [ ] Only one melee enemy and one ranged enemy attack at the same time. The F2 display shows who is attacking.
+    - [ ] Sword (**1**) and axe (**2**) each perform three-hit light combos with left mouse, with the same damage as in the combat test.
+    - [ ] After a perfect parry with the sword (**F**), left-click right away to perform the sword riposte.
     - [ ] Parry an attack with **F**, or stagger an enemy with the axe (**2**, right mouse). The enemy stops attacking and you get a chance to hit back. Hit the archer while it is flashing; it should stop its shot.
 19. While an enemy is flashing or an arrow is flying, press **F3**. Flashes and arrows should disappear, and all four enemies should return to their starting positions with full health. Kill one enemy and press **F3** again; it should reappear.
 20. Write down your name, the date and time (MT), and the name of the clip you checked, along with anything that looked wrong.

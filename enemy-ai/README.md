@@ -102,6 +102,7 @@ Choose **Clanker Studios > AI > Build Enemy Test Arena**. Generated scene: `Asse
 Rebuilding reuses the scene and keeps an existing player and PlayerSpawnPoint. Existing enemy data assets keep their tuning.
 NavMeshSurface is accessed through reflection; without AI Navigation the enemies move in straight lines.
 F2 toggles the development overlay and F3 restores the encounter. The generated scene has no CheckpointManager, so F3 restores the spawner directly unless one is added.
+The player uses the full-combo sword and axe from `Assets/_Project/Combat/Data/MeleeArena/`. The enemy arena builder creates missing shared assets and preserves existing ones. Rebuilding migrates the scene and existing players from the old limited enemy-arena weapons, while keeping custom weapon assignments. Old generated assets are left in place but unused after migration. Rebuilding the melee test arena still resets the shared melee weapons to their default values, as before.
 See the Enemies section of `docs/FIRST_UNITY_SESSION.md`. Enemy values and visuals are proposals/placeholders pending Jesse's approval.
 
 ## Compile check and tests

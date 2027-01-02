@@ -214,36 +214,81 @@ namespace ClankerStudios.DarkPaladin.Combat.Editor
 
         public static string AttackPath(string key) { return DataFolder + "/Attack_" + key + ".asset"; }
 
-        static WeaknessProfile EnsureMeleeAssets()
+        /// <summary>Checks the shared melee weapons before another test arena uses them.</summary>
+        public static void CheckSharedWeapons()
+        {
+            Check<AttackDefinition>(CombatAssetPresets.SwordLight1Path);
+            Check<AttackDefinition>(CombatAssetPresets.AxeHeavyPath);
+            Check<WeaponDefinition>(SwordPath);
+            Check<WeaponDefinition>(AxePath);
+            foreach (MeleeArenaValues.Attack a in MeleeArenaValues.ExtraAttacks)
+                Check<AttackDefinition>(AttackPath(a.Key));
+        }
+
+        /// <summary>Creates any missing full-combo weapons for another test arena, without opening the melee scene or resetting existing assets.</summary>
+        public static void EnsureSharedWeapons()
+        {
+            CheckSharedWeapons();
+            EnsureFolder(CombatAssetPresets.Folder);
+            EnsureFolder(DataFolder);
+            if (AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.SwordLight1Path) == null)
+            {
+                AttackDefinition a = GetOrCreate<AttackDefinition>(CombatAssetPresets.SwordLight1Path);
+                CombatPresetValues.ApplySwordLight1(a);
+                EditorUtility.SetDirty(a);
+            }
+            if (AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.AxeHeavyPath) == null)
+            {
+                AttackDefinition a = GetOrCreate<AttackDefinition>(CombatAssetPresets.AxeHeavyPath);
+                CombatPresetValues.ApplyAxeHeavyOverhead(a);
+                EditorUtility.SetDirty(a);
+            }
+            EnsureMeleeAssets(true);
+        }
+
+        static WeaknessProfile EnsureMeleeAssets(bool preserveExisting = false)
         {
             var attacks = new Dictionary<string, AttackDefinition>();
             foreach (MeleeArenaValues.Attack spec in MeleeArenaValues.ExtraAttacks)
             {
+                bool keep = preserveExisting && AssetDatabase.LoadAssetAtPath<AttackDefinition>(AttackPath(spec.Key)) != null;
                 AttackDefinition a = GetOrCreate<AttackDefinition>(AttackPath(spec.Key));
-                spec.Apply(a);
-                EditorUtility.SetDirty(a);
+                if (!keep)
+                {
+                    spec.Apply(a);
+                    EditorUtility.SetDirty(a);
+                }
                 attacks.Add(spec.Key, a);
             }
 
-            WeaponDefinition sword = GetOrCreate<WeaponDefinition>(SwordPath);
-            CombatPresetValues.ApplySwordWeapon(sword, AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.SwordLight1Path));
-            sword.lightCombo = new[]
+            if (!preserveExisting || AssetDatabase.LoadAssetAtPath<WeaponDefinition>(SwordPath) == null)
             {
-                AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.SwordLight1Path),
-                attacks["Sword_Light2"], attacks["Sword_Light3"]
-            };
-            sword.heavy = attacks["Sword_Heavy"];
-            sword.heavyForward = attacks["Sword_HeavyLunge"];
-            sword.thrust = attacks["Sword_Thrust"];
-            sword.riposte = attacks["Sword_Riposte"];
-            EditorUtility.SetDirty(sword);
+                WeaponDefinition sword = GetOrCreate<WeaponDefinition>(SwordPath);
+                CombatPresetValues.ApplySwordWeapon(sword, AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.SwordLight1Path));
+                sword.lightCombo = new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.SwordLight1Path),
+                    attacks["Sword_Light2"], attacks["Sword_Light3"]
+                };
+                sword.heavy = attacks["Sword_Heavy"];
+                sword.heavyForward = attacks["Sword_HeavyLunge"];
+                sword.thrust = attacks["Sword_Thrust"];
+                sword.riposte = attacks["Sword_Riposte"];
+                EditorUtility.SetDirty(sword);
+            }
 
-            WeaponDefinition axe = GetOrCreate<WeaponDefinition>(AxePath);
-            CombatPresetValues.ApplyAxeWeapon(axe, AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.AxeHeavyPath));
-            axe.lightCombo = new[] { attacks["Axe_Light1"], attacks["Axe_Light2"], attacks["Axe_Light3"] };
-            EditorUtility.SetDirty(axe);
+            if (!preserveExisting || AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AxePath) == null)
+            {
+                WeaponDefinition axe = GetOrCreate<WeaponDefinition>(AxePath);
+                CombatPresetValues.ApplyAxeWeapon(axe, AssetDatabase.LoadAssetAtPath<AttackDefinition>(CombatAssetPresets.AxeHeavyPath));
+                axe.lightCombo = new[] { attacks["Axe_Light1"], attacks["Axe_Light2"], attacks["Axe_Light3"] };
+                EditorUtility.SetDirty(axe);
+            }
 
             // Neutral multipliers keep the first test's damage equal to the specification.
+            if (preserveExisting)
+                return AssetDatabase.LoadAssetAtPath<WeaknessProfile>(WeaknessPath);
+
             WeaknessProfile weakness = GetOrCreate<WeaknessProfile>(WeaknessPath);
             EditorUtility.SetDirty(weakness);
             return weakness;
