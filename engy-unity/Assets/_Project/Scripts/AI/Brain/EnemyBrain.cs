@@ -56,6 +56,64 @@ namespace ClankerStudios.DarkPaladin.AI
         [Header("Debug")]
         [SerializeField] bool drawGizmos = true;
 
+        [Header("Test arena (optional)")]
+        [Tooltip("If set, this enemy stays inside this enemy test arena. Empty for normal enemies.")]
+        [SerializeField] Transform testArena;
+        [SerializeField] bool testArenaNavigation = true;
+        [Tooltip("Stay at the spawn position, e.g. an archer on a ledge. Still turns toward and attacks the target.")]
+        [SerializeField] bool holdPosition = false;
+        [Tooltip("Ignore colliders belonging to this enemy, the target and other enemies when checking line of sight.")]
+        [SerializeField] bool ignoreCharacterSightBlockers = true; // default on: a plain Linecast to the target hits the target's own (and this enemy's) collider, so sight would always fail
+        RaycastHit[] sightHits;
+
+        public AttackTokenService TokenService { get { return tokenService; } }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        readonly TelegraphGapTracker gapTracker = new TelegraphGapTracker();
+        bool lockOnNotified;
+        float debugHitSequence;
+        static float debugSequence;
+        public bool DebugLockOnNotified { get { return lockOnNotified; } }
+        public TelegraphGapTracker DebugGap { get { return gapTracker; } }
+        public float DebugGapSequence { get { return debugHitSequence; } }
+
+        void OnDebugHit(Hurtbox hb, HitInfo hit, HitOutcome outcome)
+        {
+            if (hb == null || hb.TeamId != (int)CombatTeam.Player || hit.Attacker != gameObject) return;
+            gapTracker.Contact(Time.time);
+            debugHitSequence = ++debugSequence;
+        }
+#endif
+
+        public float CurrentPhaseTimeLeft
+        {
+            get
+            {
+                if (waitingToStart) return Mathf.Max(0f, startDelayTimer);
+                return EnemyArenaMath.Remaining(phaseTimer.Phase, phaseTimer.PhaseElapsed,
+                    phaseTimer.TelegraphDuration, phaseTimer.ActiveDuration, phaseTimer.RecoveryDuration);
+            }
+        }
+        public bool WaitingToStartAttack { get { return waitingToStart; } }
+
+        public void SetTokenService(AttackTokenService service)
+        {
+            if (service == null || service == tokenService) return;
+            ReleaseToken();
+            tokenService = service;
+        }
+
+        /// <summary>Apply test-arena settings when spawning an anchored entry.</summary>
+        public void ConfigureForTestArena(Transform arena, bool navigation, bool stationary)
+        {
+            testArena = arena;
+            testArenaNavigation = navigation;
+            holdPosition = stationary;
+            CacheRoute();
+            mover.ConfigureTestArena(arena, navigation, stationary);
+            mover.RestoreTestNavigation();
+        }
+
         // Cached
         Transform tr;
         EnemyLockOnTarget lockOnTarget;
@@ -139,6 +197,8 @@ namespace ClankerStudios.DarkPaladin.AI
             if (presenter == null) presenter = GetComponent<TelegraphPresenter>();
             if (strikeDelivery == null) strikeDelivery = GetComponent<EnemyStrikeDelivery>();
             if (ownHurtbox == null) ownHurtbox = GetComponentInChildren<Hurtbox>();
+            if (testArena != null) ConfigureForTestArena(testArena, testArenaNavigation, holdPosition);
+            sightHits = new RaycastHit[32];
             ownerId = GetInstanceID();
             rng = new System.Random(ownerId);
             CacheRoute();
@@ -150,6 +210,9 @@ namespace ClankerStudios.DarkPaladin.AI
         void OnEnable()
         {
             EnemyRegistry.Register(this);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Hurtbox.AnyHitResolved += OnDebugHit;
+#endif
             if (combat != null)
             {
                 combat.Died += OnDied;
@@ -168,6 +231,9 @@ namespace ClankerStudios.DarkPaladin.AI
         void OnDisable()
         {
             EnemyRegistry.Unregister(this);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Hurtbox.AnyHitResolved -= OnDebugHit;
+#endif
             ReleaseToken();
             if (combat != null)
             {
@@ -195,6 +261,7 @@ namespace ClankerStudios.DarkPaladin.AI
 
         void CacheRoute()
         {
+            if (holdPosition) { routeCache = null; return; }
             PatrolRoute r = patrolRoute;
             if (r == null && spawnZone != null) r = spawnZone.PatrolRoute;
             if (r == null) { routeCache = null; return; }
@@ -217,7 +284,7 @@ namespace ClankerStudios.DarkPaladin.AI
             if (combat != null) combat.SetDefinition(def);
         }
 
-        bool UsesPlainList { get { return patrolWaypoints != null && patrolWaypoints.Length > 0; } }
+        bool UsesPlainList { get { return !holdPosition && patrolWaypoints != null && patrolWaypoints.Length > 0; } }
 
         int RouteWaypointCount()
         {
@@ -326,7 +393,32 @@ namespace ClankerStudios.DarkPaladin.AI
                 Vector3 fwd = tr.forward; fwd.y = 0f;
                 if (Vector3.Angle(fwd, flat) > definition.sightConeDegrees * 0.5f) return false;
             }
-            if (definition.requiresLineOfSight && Physics.Linecast(eye, aim, definition.sightBlockers, QueryTriggerInteraction.Ignore)) return false;
+            if (definition.requiresLineOfSight)
+            {
+                if (!ignoreCharacterSightBlockers)
+                {
+                    if (Physics.Linecast(eye, aim, definition.sightBlockers, QueryTriggerInteraction.Ignore)) return false;
+                }
+                else
+                {
+                    if (sightHits == null) sightHits = new RaycastHit[32];
+                    if (dist > 0.0001f)
+                    {
+                        int count = Physics.RaycastNonAlloc(eye, to / dist, sightHits, dist, definition.sightBlockers, QueryTriggerInteraction.Ignore);
+                        if (count >= sightHits.Length) return false;
+                        for (int i = 0; i < count; i++)
+                        {
+                            Collider c = sightHits[i].collider;
+                            if (c == null) continue;
+                            Transform ct = c.transform;
+                            if (ct.IsChildOf(transform)) continue;
+                            if (cachedTarget != null && ct.IsChildOf(cachedTarget)) continue;
+                            if (c.GetComponentInParent<EnemyBrain>() != null) continue;
+                            return false;
+                        }
+                    }
+                }
+            }
             return true;
         }
 
@@ -383,7 +475,13 @@ namespace ClankerStudios.DarkPaladin.AI
             {
                 // Engy's auto lock-on. One call per Alert -> Engage transition.
                 if (lockOnTarget == null) lockOnTarget = GetComponentInChildren<EnemyLockOnTarget>();
-                if (lockOnTarget != null) LockOnSystem.NotifyCombatStarted(lockOnTarget);
+                if (lockOnTarget != null)
+                {
+                    LockOnSystem.NotifyCombatStarted(lockOnTarget);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    lockOnNotified = true;
+#endif
+                }
             }
             var h = StateChanged; if (h != null) h(this, prev, next);
         }
@@ -439,6 +537,17 @@ namespace ClankerStudios.DarkPaladin.AI
 
         void TickInvestigate(float dt)
         {
+            if (holdPosition)
+            {
+                mover.Stop();
+                if (targetVisible && seenTimer >= definition.alertBuildTime)
+                {
+                    ChangeState(EnemyState.Alert);
+                    return;
+                }
+                if (hasLastKnown) FaceTowards(lastKnownPosition, dt);
+                return;
+            }
             if (targetVisible && seenTimer >= definition.alertBuildTime) { ChangeState(EnemyState.Engage); return; }
             if (!hasLastKnown) { ChangeState(RouteWaypointCount() > 0 ? EnemyState.Patrol : EnemyState.Idle); return; }
             mover.Configure(definition.investigateSpeed, definition.acceleration, definition.turnSpeed);
@@ -618,6 +727,9 @@ namespace ClankerStudios.DarkPaladin.AI
                 svc.Coordinator.RescheduleResolve(ownerId, now + tele);
             }
             areaCenter = (a.kind == EnemyAttackKind.Area && a.areaCenteredOnTarget && cachedTarget != null) ? cachedTarget.position : tr.position;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            gapTracker.Begin(Time.time);
+#endif
             if (presenter != null) presenter.BeginTelegraph(a, areaCenter, a.areaRadius);
             var s = AttackStarted; if (s != null) s(this, a);
         }
@@ -678,6 +790,10 @@ namespace ClankerStudios.DarkPaladin.AI
             if (currentAttack == null || state != EnemyState.Attack) return;
             if (p == AttackPhase.Active)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                gapTracker.Strike(Time.time);
+                debugHitSequence = ++debugSequence;
+#endif
                 if (presenter != null) presenter.EnterActive();
                 if (holdsToken)
                 {
@@ -814,6 +930,9 @@ namespace ClankerStudios.DarkPaladin.AI
 
         void AbortAttack()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (phaseTimer.Phase == AttackPhase.Telegraph) gapTracker.Cancel();
+#endif
             lateTrackingPending = false;
             if (presenter != null && currentAttack != null) presenter.Cancel();
             CloseMeleeSwing();
@@ -895,7 +1014,7 @@ namespace ClankerStudios.DarkPaladin.AI
             enabled = true;
             deathTimer = 0f;
             inPunish = false;
-            mover.SetEnabled(true);
+            mover.Enable();
             state = EnemyState.Idle;
             ChangeState(RouteWaypointCount() > 0 ? EnemyState.Patrol : EnemyState.Idle);
         }
@@ -917,7 +1036,12 @@ namespace ClankerStudios.DarkPaladin.AI
             SetGuard(false);
             inPunish = false;
 
-            mover.SetEnabled(true);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            gapTracker.Reset();
+            lockOnNotified = false;
+            debugHitSequence = 0f;
+#endif
+            mover.Enable();
             mover.Teleport(position, rotation);
             enabled = true;
             deathTimer = 0f;

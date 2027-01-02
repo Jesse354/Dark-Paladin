@@ -35,7 +35,7 @@ namespace UnityEngine
     public enum FindObjectsSortMode { None, InstanceID }
     public enum FindObjectsInactive { Exclude, Include }
 
-    public class Component : Object
+    public partial class Component : Object
     {
         public GameObject gameObject;
         public Transform transform { get { return gameObject != null ? gameObject.transform : this as Transform; } set { } }
@@ -57,7 +57,7 @@ namespace UnityEngine
         public static T CreateInstance<T>() where T : ScriptableObject { return (T)Activator.CreateInstance(typeof(T)); }
     }
 
-    public class GameObject : Object
+    public partial class GameObject : Object
     {
         public readonly List<Component> Components = new List<Component>();
         public Transform transform;
@@ -87,7 +87,7 @@ namespace UnityEngine
 
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
 
-    public class Transform : Component, IEnumerable<Transform>
+    public partial class Transform : Component, IEnumerable<Transform>
     {
         public Vector3 position;
         public Vector3 localPosition;
@@ -245,7 +245,7 @@ namespace UnityEngine
     }
 
     public static class Time { public static float unscaledDeltaTime; public static float timeScale = 1f; public static int frameCount; public static float time; public static float deltaTime = 1f / 60f; }
-    public static class Debug
+    public static partial class Debug
     {
         public static void Log(object o) { }
         public static void LogWarning(object o) { }
@@ -274,7 +274,7 @@ namespace UnityEngine
     public partial class CapsuleCollider : Collider { }
     public class CharacterController : Collider { public float radius, slopeLimit, stepOffset, skinWidth, height; public Vector3 center; public bool isGrounded; public void Move(Vector3 m) { } }
 
-    public static class Physics
+    public static partial class Physics
     {
         public static bool Linecast(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q) { return false; }
         public static int RaycastNonAlloc(Vector3 o, Vector3 d, RaycastHit[] r, float dist, int mask, QueryTriggerInteraction q) { return 0; }
@@ -370,7 +370,7 @@ namespace UnityEngine
 namespace UnityEngine.AI
 {
     public enum NavMeshPathStatus { PathComplete, PathPartial, PathInvalid }
-    public class NavMeshAgent : Behaviour
+    public partial class NavMeshAgent : Behaviour
     {
         public float speed, acceleration, angularSpeed, stoppingDistance, radius = 0.5f;
         public bool isStopped, updateRotation = true;
@@ -423,7 +423,7 @@ namespace UnityEngine.SceneManagement
 namespace UnityEngine
 {
     public enum KeyCode { None = 0, Mouse0 = 323, Mouse1 = 324, F = 102, A = 97, D = 100, S = 115, W = 119,
-        Alpha1 = 49, Alpha2 = 50, F1 = 282, F2 = 283 }
+        Alpha1 = 49, Alpha2 = 50, F1 = 282, F2 = 283, F3 = 284 }
 }
 
 namespace UnityEngine

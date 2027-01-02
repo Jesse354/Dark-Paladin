@@ -25,6 +25,10 @@ namespace ClankerStudios.DarkPaladin.AI
         {
             public GameObject enemyPrefab;
             [Min(1)] public int count = 1;
+            [Tooltip("Optional location and rotation for this entry, such as an archer ledge. Empty = spread within the spawn zone.")]
+            public Transform spawnAnchor;
+            [Tooltip("Keep this entry at its anchor (test arena ledge).")]
+            public bool holdPosition;
         }
 
         [Tooltip("Hand-authored checkpoint id in the form {section}.{encounter}, e.g. courtyard.enc01. Never generated at runtime. Give each spawner its own id.")]
@@ -41,6 +45,16 @@ namespace ClankerStudios.DarkPaladin.AI
         [SerializeField] GameObject[] preplacedEnemies = new GameObject[0];
         [Tooltip("Spawn only when the encounter starts (player enters). Off = spawn on Start.")]
         [SerializeField] bool spawnOnEncounterStart = true;
+        [Header("Test arena (optional)")]
+        [SerializeField] Transform testArena;
+        [SerializeField] bool testArenaNavigation = true;
+        [SerializeField] AttackTokenService tokenService;
+
+        public int SpawnedCount { get { return spawned.Length; } }
+        public EnemyBrain GetBrain(int index)
+        {
+            return index >= 0 && index < spawned.Length ? spawned[index].brain : null;
+        }
 
         struct Spawned
         {
@@ -58,6 +72,9 @@ namespace ClankerStudios.DarkPaladin.AI
         bool cleared;
 
         public event Action<EnemyEncounterSpawner> Cleared;
+        public event Action<EnemyEncounterSpawner> Restored;
+
+        public void SetTestArenaNavigation(bool navigation) { testArenaNavigation = navigation; }
         public int AliveCount { get { return aliveCount; } }
         public bool IsCleared { get { return cleared; } }
         public override string CheckpointId { get { return checkpointId; } }
@@ -185,10 +202,19 @@ namespace ClankerStudios.DarkPaladin.AI
                     int n = Mathf.Max(1, e.count);
                     for (int k = 0; k < n; k++)
                     {
-                        Vector3 pos = SpawnPoint(idx, total);
-                        GameObject go = Instantiate(e.enemyPrefab, pos, spawnZone != null ? spawnZone.transform.rotation : transform.rotation);
+                        Vector3 pos = e.spawnAnchor != null ? e.spawnAnchor.position : SpawnPoint(idx, total);
+                        Quaternion rot = e.spawnAnchor != null ? e.spawnAnchor.rotation :
+                            (spawnZone != null ? spawnZone.transform.rotation : transform.rotation);
+                        GameObject go = Instantiate(e.enemyPrefab, pos, rot);
                         go.transform.SetParent(transform, true);
                         Register(idx++, go);
+                        EnemyBrain brain = spawned[idx].brain;
+                        if (brain != null)
+                        {
+                            if (tokenService != null) brain.SetTokenService(tokenService);
+                            if (testArena != null) brain.ConfigureForTestArena(testArena, testArenaNavigation, e.holdPosition);
+                        }
+                        idx++;
                     }
                 }
             }
@@ -284,6 +310,14 @@ namespace ClankerStudios.DarkPaladin.AI
         }
 
         public override void RestoreCheckpointState(CheckpointSnapshot snapshot)
+        {
+            RestoreState(snapshot);
+            if (encounter != null && encounter.ScriptedDefeat) return;
+            var restored = Restored;
+            if (restored != null) restored(this);
+        }
+
+        void RestoreState(CheckpointSnapshot snapshot)
         {
             ResolveEncounter();
             // The priest fight ends the demo: never reset it.

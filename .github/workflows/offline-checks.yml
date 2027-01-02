@@ -16,7 +16,7 @@ jobs:
       - name: Install Mono (mcs and mono)
         run: sudo apt-get update && sudo apt-get install -y mono-mcs mono-runtime
 
-      - name: Shared compile and logic checks (expect 47 passed)
+      - name: Shared compile and logic checks (expect 54 passed)
         run: bash enemy-ai/Stubs/run-checks.sh
 
       - name: Engy controller logic checks (expect 66 passed)
