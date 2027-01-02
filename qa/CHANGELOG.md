@@ -18,3 +18,6 @@
 
 ## 2027-01-01 2:32 PM MT: Cortana
 - AI tools log: added the enemy test arena entry.
+
+## 2027-01-02 8:53 AM MT: Cortana
+- First Unity session checklist: added enemy-arena checks for full sword and axe combos and the sword riposte; updated the AI tools log.

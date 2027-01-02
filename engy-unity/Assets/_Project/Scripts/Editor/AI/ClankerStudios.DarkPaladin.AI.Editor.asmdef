@@ -2,7 +2,8 @@
   "name": "ClankerStudios.DarkPaladin.AI.Editor",
   "rootNamespace": "ClankerStudios.DarkPaladin.AI.Editor",
   "references": [
-    "ClankerStudios.DarkPaladin"
+    "ClankerStudios.DarkPaladin",
+    "ClankerStudios.DarkPaladin.Combat.Editor"
   ],
   "includePlatforms": [
     "Editor"

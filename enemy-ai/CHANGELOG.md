@@ -37,3 +37,6 @@
 
 ## 2027-01-01 3:38 PM MT: Cortana
 - Integrated the enemy test arena into the unified Unity project with Unity .meta files, and added the Enemies section to docs/FIRST_UNITY_SESSION.md.
+
+## 2027-01-02 8:53 AM MT: Cortana
+- Enemy test arena now shares the melee arena's full sword and axe: three-hit light combos, sword heavy attacks and riposte, and axe light attacks. Either arena can be built first, and rebuilding the enemy arena migrates old generated weapons without resetting existing tuning.

@@ -10,6 +10,7 @@ using UnityEngine.SceneManagement;
 using ClankerStudios.DarkPaladin.Combat;
 using ClankerStudios.DarkPaladin.Level;
 using ClankerStudios.DarkPaladin.Player;
+using MeleeBuilder = ClankerStudios.DarkPaladin.Combat.Editor.MeleeTestArenaBuilder;
 
 namespace ClankerStudios.DarkPaladin.AI.Editor
 {
@@ -99,10 +100,14 @@ namespace ClankerStudios.DarkPaladin.AI.Editor
                 }
                 ArrowProjectile arrow = EnsureArrowPrefab(mats["Arrow"], mats["Facing"]);
 
-                AttackDefinition swordAttack = EnsurePlayerAttack("Player_SwordLight", true);
-                AttackDefinition axeAttack = EnsurePlayerAttack("Player_AxeHeavy", false);
-                WeaponDefinition sword = EnsurePlayerWeapon("Player_Sword", swordAttack, true);
-                WeaponDefinition axe = EnsurePlayerWeapon("Player_Axe", axeAttack, false);
+                MeleeBuilder.EnsureSharedWeapons();
+                WeaponDefinition sword = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(MeleeBuilder.SwordPath);
+                WeaponDefinition axe = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(MeleeBuilder.AxePath);
+                if (sword == null || axe == null)
+                {
+                    Debug.LogError("Enemy test arena was not built because the shared melee weapons are missing.");
+                    return;
+                }
 
                 if (arena == null)
                 {
@@ -220,8 +225,25 @@ namespace ClankerStudios.DarkPaladin.AI.Editor
 
                 GameObject combatGo = Child(arena.transform, "Player Combat Setup");
                 MeleeTestArena combat = Ensure<MeleeTestArena>(combatGo);
-                combat.autoSword = sword;
-                combat.autoAxe = axe;
+                // Migrate only the old generated weapons. Keep weapons Jesse assigned himself.
+                WeaponDefinition oldSword = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(DataFolder + "/Player_Sword.asset");
+                WeaponDefinition oldAxe = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(DataFolder + "/Player_Axe.asset");
+                if (combat.autoSword == null || (oldSword != null && combat.autoSword == oldSword)) combat.autoSword = sword;
+                if (combat.autoAxe == null || (oldAxe != null && combat.autoAxe == oldAxe)) combat.autoAxe = axe;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    foreach (WeaponLoadout loadout in root.GetComponentsInChildren<WeaponLoadout>(true))
+                    {
+                        bool changed = false;
+                        if (oldSword != null && loadout.sword == oldSword) { loadout.sword = sword; changed = true; }
+                        if (oldAxe != null && loadout.axe == oldAxe) { loadout.axe = axe; changed = true; }
+                        if (changed)
+                        {
+                            EditorUtility.SetDirty(loadout);
+                            PrefabUtility.RecordPrefabInstancePropertyModifications(loadout);
+                        }
+                    }
+                }
                 combat.playerSpawn = spawn;
                 // Used only for Gamma's player equipment routine. Its own Update would also notify lock-on.
                 combat.enabled = false;
@@ -304,10 +326,7 @@ namespace ClankerStudios.DarkPaladin.AI.Editor
                     Check<EnemyAttackDefinition>(AttackPath(a.attackId));
             }
             foreach (string m in Materials) Check<Material>(MaterialPath(m));
-            Check<ClankerStudios.DarkPaladin.Combat.AttackDefinition>(DataFolder + "/Player_SwordLight.asset");
-            Check<ClankerStudios.DarkPaladin.Combat.AttackDefinition>(DataFolder + "/Player_AxeHeavy.asset");
-            Check<WeaponDefinition>(DataFolder + "/Player_Sword.asset");
-            Check<WeaponDefinition>(DataFolder + "/Player_Axe.asset");
+            MeleeBuilder.CheckSharedWeapons();
         }
 
         static void Check<T>(string path) where T : UnityEngine.Object
@@ -368,32 +387,6 @@ namespace ClankerStudios.DarkPaladin.AI.Editor
         {
             foreach (FieldInfo f in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Instance))
                 if (!f.IsInitOnly) f.SetValue(to, f.GetValue(from));
-        }
-
-        static ClankerStudios.DarkPaladin.Combat.AttackDefinition EnsurePlayerAttack(string key, bool sword)
-        {
-            bool created;
-            var a = GetOrCreate<ClankerStudios.DarkPaladin.Combat.AttackDefinition>(DataFolder + "/" + key + ".asset", out created);
-            if (created)
-            {
-                if (sword) CombatPresetValues.ApplySwordLight1(a);
-                else CombatPresetValues.ApplyAxeHeavyOverhead(a);
-                EditorUtility.SetDirty(a);
-            }
-            return a;
-        }
-
-        static WeaponDefinition EnsurePlayerWeapon(string key, ClankerStudios.DarkPaladin.Combat.AttackDefinition attack, bool sword)
-        {
-            bool created;
-            WeaponDefinition w = GetOrCreate<WeaponDefinition>(DataFolder + "/" + key + ".asset", out created);
-            if (created)
-            {
-                if (sword) CombatPresetValues.ApplySwordWeapon(w, attack);
-                else CombatPresetValues.ApplyAxeWeapon(w, attack);
-                EditorUtility.SetDirty(w);
-            }
-            return w;
         }
 
         static GameObject EnsureEnemyPrefab(string kind, EnemyDefinition def, Material bodyMat, Material facingMat, bool navigation)
